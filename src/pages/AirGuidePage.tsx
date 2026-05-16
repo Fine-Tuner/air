@@ -1,14 +1,19 @@
 import { useState, useEffect } from "react";
+import { ExternalLink, Moon, Sun, RefreshCcw, MapPin, ChevronDown, Map, LocateFixed } from "lucide-react";
 import { useLocation } from "../hooks/useLocation";
 import { useAirQuality } from "../hooks/useAirQuality";
 import { GRADE_INFO, generateWeekForecast, generateHourlyData } from "../utils/gradeUtils";
 import { getTheme } from "../utils/themeUtils";
+import { getRelativeTime } from "../utils/timeUtils";
 import { PMCard } from "../components/PMCard";
 import { HealthGuide } from "../components/HealthGuide";
 import { LineChart } from "../components/LineChart";
 import { WeekForecast } from "../components/WeekForecast";
 import { NearbyRegions } from "../components/NearbyRegions";
 import { ShareSheet } from "../components/ShareSheet";
+import { RegionPicker } from "../components/RegionPicker";
+import { AirMap } from "../components/AirMap";
+import { useNearestStation } from "../hooks/useNearestStation";
 
 /** 기기 다크모드 감지 */
 function useSystemDark() {
@@ -22,17 +27,45 @@ function useSystemDark() {
   return sysDark;
 }
 
+const ALL_GRADES: Grade[] = ["best", "good", "fair", "moderate", "bad", "veryBad", "hazardous", "worst"];
+
 export function AirGuidePage() {
   const [shareOpen, setShareOpen] = useState(false);
+  const [regionOpen, setRegionOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [manualRegion, setManualRegion] = useState<{ sido: string; display: string } | null>(null);
+  const [manualStationName, setManualStationName] = useState<string | null>(null);
+  const [debugGrade, setDebugGrade] = useState<Grade | null>(null);
   const sysDark = useSystemDark();
   // null = 기기 설정 따름, true/false = 강제 지정
   const [forceDark, setForceDark] = useState<boolean | null>(null);
   const isDark = forceDark !== null ? forceDark : sysDark;
 
   const location = useLocation();
-  const { current, nearby, loading, error, refresh } = useAirQuality(location.sidoName);
+  const nearestStation = useNearestStation(location.coords);
 
-  const grade = current?.pm10Grade ?? "good";
+  // 수동 선택 > GPS 가장 가까운 측정소의 sido > GPS 좌표로 계산한 sido
+  const activeSido = manualRegion?.sido ?? nearestStation?.sido ?? location.sidoName;
+  const activeDisplay = manualRegion?.display ?? location.displayName ?? "서울특별시";
+  const { allStations, loading, error, refresh } = useAirQuality(activeSido);
+
+  // 수동 선택 > GPS 가장 가까운 측정소 > 첫 번째 측정소
+  const effectiveStationName = manualStationName ?? nearestStation?.stationName ?? null;
+  const isUsingGPS = !manualRegion && !manualStationName;
+
+  const current = effectiveStationName
+    ? (allStations.find((s) => s.stationName === effectiveStationName) ?? allStations[0] ?? null)
+    : (allStations[0] ?? null);
+  const nearby = allStations.filter((s) => s.stationName !== current?.stationName).slice(0, 4);
+
+  const activeStationDisplay = current?.stationName ?? activeDisplay;
+
+  const resetToGPS = () => {
+    setManualRegion(null);
+    setManualStationName(null);
+  };
+
+  const grade = debugGrade ?? current?.pm10Grade ?? "good";
   const { bgGradient, bgGradientLight, color } = GRADE_INFO[grade];
   const t = getTheme(isDark);
 
@@ -81,12 +114,61 @@ export function AirGuidePage() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
             {/* 위치 + 타임스탬프 */}
             <div>
-              <div style={{ fontSize: 13, color: t.textSecondary, fontWeight: 500, transition: "color 0.4s" }}>
-                📍 {location.loading ? "위치 확인 중..." : (location.displayName ?? "서울특별시")}
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <button
+                  onClick={() => setRegionOpen(true)}
+                  className="icon-btn"
+                  style={{
+                    display: "flex", alignItems: "center", gap: 5,
+                    background: t.cardBg, border: `1px solid ${t.cardBorder}`,
+                    borderRadius: 20, padding: "5px 10px 5px 8px",
+                    color: t.textPrimary, cursor: "pointer",
+                    transition: "background 0.2s, border-color 0.2s, opacity 0.2s, transform 0.1s",
+                  }}
+                >
+                  <MapPin size={13} />
+                  <span style={{ fontSize: 13, fontWeight: 600 }}>
+                    {location.loading ? "위치 확인 중..." : activeStationDisplay}
+                  </span>
+                  <ChevronDown size={12} style={{ opacity: 0.6 }} />
+                </button>
+
+                {/* 내 위치로 설정 — GPS 기반이면 강조, 수동 선택이면 일반 */}
+                <button
+                  onClick={resetToGPS}
+                  className="icon-btn"
+                  title="내 위치로 설정"
+                  style={{
+                    width: 28, height: 28, borderRadius: "50%",
+                    background: isUsingGPS ? `${color}22` : t.cardBg,
+                    border: `1px solid ${isUsingGPS ? `${color}66` : t.cardBorder}`,
+                    color: isUsingGPS ? color : t.textSecondary,
+                    cursor: "pointer",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    transition: "background 0.3s, border-color 0.3s, color 0.3s, opacity 0.2s, transform 0.1s",
+                  }}
+                >
+                  <LocateFixed size={13} />
+                </button>
               </div>
               {current && (
-                <div style={{ fontSize: 10, color: t.textFaint, marginTop: 3, letterSpacing: 0.3, transition: "color 0.4s" }}>
-                  {current.dataTime} 기준 · 최신 정보
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 5 }}>
+                  <div style={{ fontSize: 10, color: t.textFaint, letterSpacing: 0.3, transition: "color 0.4s" }}>
+                    {getRelativeTime(current.dataTime)} · 최신 정보
+                  </div>
+                  <button
+                    onClick={refresh}
+                    disabled={loading}
+                    style={{
+                      background: "none", border: "none", padding: 0,
+                      color: t.textFaint, cursor: loading ? "default" : "pointer",
+                      opacity: loading ? 0.4 : 1, display: "flex", alignItems: "center",
+                      transition: "opacity 0.2s, transform 0.1s",
+                    }}
+                    className="icon-btn"
+                  >
+                    <RefreshCcw size={12} />
+                  </button>
                 </div>
               )}
             </div>
@@ -102,30 +184,26 @@ export function AirGuidePage() {
                   width: 34, height: 34, borderRadius: "50%",
                   background: t.cardBg, border: `1px solid ${t.cardBorder}`,
                   color: t.textSecondary,
-                  fontSize: 15, cursor: "pointer",
+                  cursor: "pointer",
                   transition: "background 0.4s, border-color 0.4s, opacity 0.2s, transform 0.1s",
                   display: "flex", alignItems: "center", justifyContent: "center",
                 }}
               >
-                {isDark ? "☀️" : "🌙"}
+                {isDark ? <Sun size={16} /> : <Moon size={16} />}
               </button>
 
-              {/* 새로고침 */}
+              {/* 지도 (준비 중) */}
               <button
-                className="icon-btn"
-                onClick={refresh}
-                disabled={loading}
+                disabled
                 style={{
                   width: 34, height: 34, borderRadius: "50%",
                   background: t.cardBg, border: `1px solid ${t.cardBorder}`,
                   color: t.textSecondary,
-                  fontSize: 15, cursor: loading ? "default" : "pointer",
-                  opacity: loading ? 0.4 : 1,
-                  transition: "background 0.4s, border-color 0.4s, opacity 0.2s, transform 0.1s",
+                  cursor: "not-allowed", opacity: 0.3,
                   display: "flex", alignItems: "center", justifyContent: "center",
                 }}
               >
-                ↺
+                <Map size={16} />
               </button>
 
               {/* 공유 */}
@@ -136,12 +214,12 @@ export function AirGuidePage() {
                   width: 34, height: 34, borderRadius: "50%",
                   background: t.cardBg, border: `1px solid ${t.cardBorder}`,
                   color: t.textSecondary,
-                  fontSize: 14, cursor: "pointer",
+                  cursor: "pointer",
                   transition: "background 0.4s, border-color 0.4s, opacity 0.2s, transform 0.1s",
                   display: "flex", alignItems: "center", justifyContent: "center",
                 }}
               >
-                ↑
+                <ExternalLink size={16} />
               </button>
             </div>
           </div>
@@ -213,7 +291,7 @@ export function AirGuidePage() {
                   position: "absolute", top: 0, left: "30%", right: "30%", height: 1,
                   background: `linear-gradient(90deg, transparent, ${color}55, transparent)`,
                 }} />
-                <span style={{ fontSize: 16 }}>↑</span>
+                <ExternalLink size={18} />
                 지금 공기질 공유하기
               </button>
             </div>
@@ -225,8 +303,67 @@ export function AirGuidePage() {
         open={shareOpen}
         onClose={() => setShareOpen(false)}
         current={current}
-        displayName={location.displayName ?? "서울특별시"}
+        displayName={activeDisplay}
       />
+
+      <AirMap
+        open={mapOpen}
+        onClose={() => setMapOpen(false)}
+        stations={current ? [current, ...nearby] : nearby}
+        isDark={isDark}
+      />
+
+      <RegionPicker
+        open={regionOpen}
+        currentSido={activeSido}
+        currentStation={effectiveStationName}
+        onSelect={(stationName, sido, display) => {
+          setManualRegion({ sido, display });
+          setManualStationName(stationName);
+        }}
+        onClose={() => setRegionOpen(false)}
+        t={t}
+        isDark={isDark}
+      />
+
+      {/* 디버그: 단계별 색상 테스트 바 */}
+      <div style={{
+        position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)",
+        width: "100%", maxWidth: 480, zIndex: 200,
+        background: "rgba(0,0,0,0.85)", backdropFilter: "blur(12px)",
+        borderTop: "1px solid rgba(255,255,255,0.1)",
+        padding: "8px 12px 12px",
+      }}>
+        <div style={{ fontSize: 9, color: "rgba(255,255,255,0.35)", marginBottom: 6, textAlign: "center", letterSpacing: 0.5 }}>
+          DEBUG · 단계 테스트
+        </div>
+        <div style={{ display: "flex", gap: 4 }}>
+          {ALL_GRADES.map((g) => {
+            const info = GRADE_INFO[g];
+            const isActive = grade === g;
+            return (
+              <button
+                key={g}
+                onClick={() => setDebugGrade(debugGrade === g ? null : g)}
+                style={{
+                  flex: 1, padding: "5px 2px",
+                  background: isActive ? info.color : "rgba(255,255,255,0.07)",
+                  border: `1px solid ${isActive ? info.color : "rgba(255,255,255,0.12)"}`,
+                  borderRadius: 8,
+                  color: isActive ? "#fff" : "rgba(255,255,255,0.45)",
+                  fontSize: 8, fontWeight: isActive ? 700 : 400,
+                  cursor: "pointer", textAlign: "center",
+                  transition: "all 0.2s",
+                  lineHeight: 1.3,
+                  whiteSpace: "pre-wrap",
+                }}
+              >
+                {info.label.replace(" ", "\n")}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </>
   );
 }

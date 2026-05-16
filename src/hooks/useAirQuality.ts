@@ -2,8 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { calcGrade, calcGradePM25, type Grade } from "../utils/gradeUtils";
 
 // 이미 URL 인코딩된 키 — URLSearchParams에 넣으면 이중 인코딩되므로 쿼리스트링에 직접 삽입
-const SERVICE_KEY_ENCODED =
-  "O0Xbu0rm2LJUrnD9mlXpZdXSY5C2ge69y%2BKI0cC4h0CXBpyu%2FoREdT5qnHEpL4RhJjZKZz6P6pFT6sBwTQnxog%3D%3D";
+const SERVICE_KEY_ENCODED = import.meta.env.VITE_AIR_KOREA_KEY as string;
 
 const API_BASE =
   "https://apis.data.go.kr/B552584/ArpltnInforInqireSvc/getCtprvnRltmMesureDnsty";
@@ -15,11 +14,14 @@ export interface StationData {
   pm10Grade: Grade;
   pm25Grade: Grade;
   dataTime: string;
+  lat: number | null;
+  lng: number | null;
 }
 
 export interface AirQualityState {
   current: StationData | null;
   nearby: StationData[];
+  allStations: StationData[];
   loading: boolean;
   error: string | null;
   lastUpdated: Date | null;
@@ -30,11 +32,19 @@ interface RawItem {
   pm10Value: string;
   pm25Value: string;
   dataTime: string;
+  dmX?: string; // 경도 (longitude)
+  dmY?: string; // 위도 (latitude)
 }
 
 function parseValue(raw: string): number {
   const n = parseInt(raw, 10);
   return isNaN(n) || n < 0 ? 0 : n;
+}
+
+function parseCoord(raw?: string): number | null {
+  if (!raw) return null;
+  const n = parseFloat(raw);
+  return isNaN(n) ? null : n;
 }
 
 function normalizeStation(raw: RawItem): StationData {
@@ -47,6 +57,8 @@ function normalizeStation(raw: RawItem): StationData {
     pm10Grade: calcGrade(pm10),
     pm25Grade: calcGradePM25(pm25),
     dataTime: raw.dataTime,
+    lat: parseCoord(raw.dmY),
+    lng: parseCoord(raw.dmX),
   };
 }
 
@@ -56,6 +68,7 @@ export function useAirQuality(
   const [state, setState] = useState<AirQualityState>({
     current: null,
     nearby: [],
+    allStations: [],
     loading: false,
     error: null,
     lastUpdated: null,
@@ -72,7 +85,7 @@ export function useAirQuality(
         `numOfRows=100`,
         `pageNo=1`,
         `sidoName=${encodeURIComponent(sido)}`,
-        `ver=1.0`,
+        `ver=1.3`,
       ].join("&");
 
       const res = await fetch(`${API_BASE}?${query}`);
@@ -91,6 +104,7 @@ export function useAirQuality(
       setState({
         current,
         nearby: rest.slice(0, 4),
+        allStations: stations,
         loading: false,
         error: null,
         lastUpdated: new Date(),
@@ -105,7 +119,11 @@ export function useAirQuality(
   }, []);
 
   useEffect(() => {
-    if (sidoName) fetchData(sidoName);
+    if (sidoName) {
+      // 시도 변경 시 즉시 초기화해서 이전 데이터가 보이지 않도록
+      setState({ current: null, nearby: [], allStations: [], loading: true, error: null, lastUpdated: null });
+      fetchData(sidoName);
+    }
   }, [sidoName, fetchData]);
 
   return {

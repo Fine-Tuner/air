@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 export interface LocationState {
   sidoName: string | null;
   displayName: string | null;
+  coords: { lat: number; lng: number } | null;
   loading: boolean;
   error: string | null;
 }
@@ -59,28 +60,31 @@ export function useLocation(): LocationState {
   const [state, setState] = useState<LocationState>({
     sidoName: null,
     displayName: null,
+    coords: null,
     loading: true,
     error: null,
   });
 
   useEffect(() => {
     if (!navigator.geolocation) {
-      setState({ sidoName: "서울", displayName: "서울특별시", loading: false, error: null });
+      setState({ sidoName: "서울", displayName: "서울특별시", coords: null, loading: false, error: null });
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const sido = coordsToSido(pos.coords.latitude, pos.coords.longitude);
+        const { latitude: lat, longitude: lng } = pos.coords;
+        const sido = coordsToSido(lat, lng);
         setState({
           sidoName: sido,
           displayName: SIDO_DISPLAY[sido] ?? sido,
+          coords: { lat, lng },
           loading: false,
           error: null,
         });
       },
       () => {
-        setState({ sidoName: "서울", displayName: "서울특별시", loading: false, error: null });
+        setState({ sidoName: "서울", displayName: "서울특별시", coords: null, loading: false, error: null });
       },
       { timeout: 8000 }
     );
