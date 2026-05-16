@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Layout B v5</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #111118; color: white;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 16px 48px; gap: 14px;
+  }
+  .page-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.3); align-self: flex-start; }
+  .switcher { display: flex; gap: 8px; align-self: flex-start; }
+  .switcher button {
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.6);
+    font-size: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .switcher button.active { border-color: rgba(255,255,255,0.35); background: rgba(255,255,255,0.14); color: white; }
+
+  .phone-frame { width: 100%; max-width: 360px; border-radius: 28px; overflow: hidden; }
+  .app-content { padding: 22px 16px 36px; transition: background 0.7s ease; }
+
+  /* ===== 배경 ===== */
+  /* 좋음 — 맑은 하늘, 청량한 파랑 */
+  .bg-good {
+    background:
+      radial-gradient(ellipse 90% 55% at 50% -5%, rgba(80,190,240,0.20) 0%, transparent 65%),
+      linear-gradient(175deg, #091820 0%, #0d1c24 45%, #111118 100%);
+  }
+  .bg-moderate {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(230,180,60,0.15) 0%, transparent 70%),
+      linear-gradient(175deg, #1c1a0e 0%, #191508 40%, #111118 100%);
+  }
+  .bg-bad {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(240,90,50,0.16) 0%, transparent 70%),
+      linear-gradient(175deg, #1f0e08 0%, #1a0a06 40%, #111118 100%);
+  }
+
+  /* 헤더 */
+  .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .location { font-size: 13px; color: rgba(255,255,255,0.45); }
+  .header-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer;
+  }
+
+  /* PM 카드 */
+  .pm-grid { display: flex; gap: 10px; margin-bottom: 12px; }
+  .pm-card {
+    flex: 1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px; padding: 16px 12px 14px; text-align: center; backdrop-filter: blur(8px);
+  }
+  .pm-grade { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; line-height: 1; margin-bottom: 3px; }
+  .pm-label { font-size: 10px; color: rgba(255,255,255,0.38); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 6px; }
+  .pm-value { font-size: 14px; font-weight: 600; opacity: 0.58; }
+  .pm-unit  { font-size: 9px; color: rgba(255,255,255,0.28); margin-top: 1px; }
+
+  /* 상태별 컬러 */
+  .c-good     { color: #4fc3e8; }   /* 청량한 하늘색 */
+  .c-moderate { color: #f0b93c; }
+  .c-bad      { color: #f06040; }
+
+  /* 칩 */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { border-radius: 20px; padding: 5px 11px; font-size: 11px; border: 1px solid; }
+  .chip-good     { background: rgba(79,195,232,0.1);  border-color: rgba(79,195,232,0.28);  color: #4fc3e8; }
+  .chip-moderate { background: rgba(240,185,60,0.1);  border-color: rgba(240,185,60,0.28);  color: #f0b93c; }
+  .chip-bad      { background: rgba(240,96,64,0.1);   border-color: rgba(240,96,64,0.28);   color: #f06040; }
+
+  /* 건강 카드 */
+  .health-card {
+    background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; backdrop-filter: blur(6px);
+  }
+  .card-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.3); margin-bottom: 5px; }
+  .health-msg { font-size: 13px; color: rgba(255,255,255,0.82); line-height: 1.55; }
+
+  /* 그래프 */
+  .chart-card {
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 14px 14px 10px; margin-bottom: 12px; backdrop-filter: blur(6px);
+  }
+  .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .chart-legend { display: flex; gap: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 9px; color: rgba(255,255,255,0.45); }
+  .legend-line { width: 14px; height: 2px; border-radius: 1px; }
+  .legend-line.pm10 { background: #f5943a; }
+  .legend-line.pm25 { background: #f06070; }
+  .chart-body { display: flex; gap: 6px; }
+  .y-axis { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 2px; width: 24px; flex-shrink: 0; }
+  .y-tick { font-size: 8px; color: rgba(255,255,255,0.28); text-align: right; line-height: 1; }
+  .chart-svg-wrap { flex: 1; }
+  svg.line-chart { width: 100%; height: 90px; display: block; overflow: visible; }
+  .x-labels { display: flex; justify-content: space-between; margin-top: 5px; padding-left: 30px; }
+  .x-label { font-size: 8px; color: rgba(255,255,255,0.28); }
+
+  /* 주간 예보 */
+  .week-card {
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; backdrop-filter: blur(6px);
+  }
+  .week-list { display: flex; flex-direction: column; gap: 6px; }
+  .week-item {
+    display: flex; align-items: center;
+    padding: 8px 10px; background: rgba(255,255,255,0.04);
+    border-radius: 10px; border: 1px solid rgba(255,255,255,0.055);
+    gap: 10px;
+  }
+  .week-day { font-size: 12px; color: rgba(255,255,255,0.55); width: 28px; flex-shrink: 0; }
+  .week-day.today { color: rgba(255,255,255,0.9); font-weight: 700; }
+  .week-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .week-bar { height: 100%; border-radius: 3px; transition: width 0.4s; }
+  .week-vals { display: flex; gap: 8px; font-size: 10px; color: rgba(255,255,255,0.38); width: 90px; text-align: right; flex-shrink: 0; }
+  .week-vals b { color: rgba(255,255,255,0.7); }
+  .week-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9px; flex-shrink: 0; }
+  .badge-good     { background: rgba(79,195,232,0.13);  color: #4fc3e8; }
+  .badge-moderate { background: rgba(240,185,60,0.13);  color: #f0b93c; }
+  .badge-bad      { background: rgba(240,96,64,0.13);   color: #f06040; }
+
+  /* 인근 지역 */
+  .nearby-card {
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; backdrop-filter: blur(6px);
+  }
+  .nearby-list { display: flex; flex-direction: column; gap: 7px; }
+  .nearby-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; background: rgba(255,255,255,0.04);
+    border-radius: 10px; border: 1px solid rgba(255,255,255,0.055);
+  }
+  .nearby-name { font-size: 12px; color: rgba(255,255,255,0.68); }
+  .nearby-vals { display: flex; gap: 10px; align-items: center; }
+  .nearby-pm { font-size: 10px; color: rgba(255,255,255,0.38); }
+
+  /* 공유 버튼 */
+  .share-btn {
+    width: 100%; padding: 14px;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.82);
+    cursor: pointer; backdrop-filter: blur(6px);
+  }
+
+  /* 공유 시트 */
+  .share-sheet {
+    display: none; position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 360px; background: #1e1e28; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px 20px 0 0; padding: 20px 20px 32px;
+    z-index: 100; box-shadow: 0 -20px 60px rgba(0,0,0,0.5);
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from{transform:translateX(-50%) translateY(100%)} to{transform:translateX(-50%) translateY(0)} }
+  .share-sheet.open { display: block; }
+  .sheet-handle { width: 36px; height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; margin: 0 auto 16px; }
+  .sheet-title { font-size: 15px; font-weight: 700; color: rgba(255,255,255,0.9); margin-bottom: 4px; }
+  .sheet-sub { font-size: 12px; color: rgba(255,255,255,0.4); margin-bottom: 18px; }
+  .share-card-preview {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+  }
+  .share-card-row { display: flex; justify-content: space-between; align-items: center; }
+  .share-card-title { font-size: 12px; color: rgba(255,255,255,0.45); }
+  .share-card-val { font-size: 13px; font-weight: 700; }
+  .share-actions { display: flex; gap: 10px; }
+  .share-action-btn {
+    flex: 1; padding: 12px; border-radius: 12px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+    font-size: 12px; color: rgba(255,255,255,0.75); cursor: pointer; text-align: center; font-weight: 600;
+  }
+  .share-action-btn.primary { background: rgba(79,195,232,0.18); border-color: rgba(79,195,232,0.35); color: #4fc3e8; }
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 99; }
+  .overlay.open { display: block; }
+
+  .desc-box {
+    max-width: 360px; width: 100%;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; padding: 14px;
+    font-size: 12px; color: rgba(255,255,255,0.55); line-height: 1.65;
+  }
+  .desc-box strong { color: rgba(255,255,255,0.82); }
+</style>
+</head>
+<body>
+
+<div class="page-label">B v5 — 청량한 하늘색 + 주간 예보 + PM10 주황 / PM2.5 빨강</div>
+
+<div class="switcher">
+  <button class="active" onclick="setState('good',this)">🌤 좋음</button>
+  <button onclick="setState('moderate',this)">⛅ 보통</button>
+  <button onclick="setState('bad',this)">🌫 나쁨</button>
+</div>
+
+<div class="phone-frame">
+<div class="app-content bg-good" id="app">
+
+  <!-- 헤더 -->
+  <div class="app-header">
+    <div class="location">📍 서울특별시 · 강남구</div>
+    <div class="header-actions">
+      <div class="icon-btn">↺</div>
+      <div class="icon-btn" onclick="openShare()">↑□</div>
+    </div>
+  </div>
+
+  <!-- PM 카드 -->
+  <div class="pm-grid">
+    <div class="pm-card">
+      <div class="pm-grade c-good" id="g10">좋음</div>
+      <div class="pm-label">PM10</div>
+      <div class="pm-value c-good" id="v10">22</div>
+      <div class="pm-unit">μg/m³</div>
+    </div>
+    <div class="pm-card">
+      <div class="pm-grade c-good" id="g25">좋음</div>
+      <div class="pm-label">PM2.5</div>
+      <div class="pm-value c-good" id="v25">11</div>
+      <div class="pm-unit">μg/m³</div>
+    </div>
+  </div>
+
+  <!-- 칩 -->
+  <div class="chips" id="chips">
+    <div class="chip chip-good">마스크 불필요</div>
+    <div class="chip chip-good">환기 OK</div>
+    <div class="chip chip-good">외출 OK</div>
+  </div>
+
+  <!-- 건강 카드 -->
+  <div class="health-card">
+    <div class="card-label">건강 가이드</div>
+    <div class="health-msg" id="hmsg">오늘은 마음껏 외출해도 좋아요. 야외 운동도 문제없어요 ☀️</div>
+  </div>
+
+  <!-- 그래프: PM10 주황, PM2.5 빨강 -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <div class="card-label">오늘 24시간 추이</div>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-line pm10"></div>PM10</div>
+        <div class="legend-item"><div class="legend-line pm25"></div>PM2.5</div>
+      </div>
+    </div>
+    <div class="chart-body">
+      <div class="y-axis">
+        <div class="y-tick">150</div>
+        <div class="y-tick">80</div>
+        <div class="y-tick">30</div>
+        <div class="y-tick">0</div>
+      </div>
+      <div class="chart-svg-wrap">
+        <svg class="line-chart" viewBox="0 0 280 90" preserveAspectRatio="none" id="svg">
+          <defs>
+            <linearGradient id="gPM10" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f5943a" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#f5943a" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="gPM25" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f06070" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#f06070" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- 기준선: 나쁨 (PM10 81 → y≈37) -->
+          <line x1="0" y1="37" x2="280" y2="37" stroke="rgba(240,96,64,0.22)" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="283" y="40" font-size="7" fill="rgba(240,96,64,0.55)" font-family="-apple-system,sans-serif">나쁨</text>
+          <!-- 기준선: 보통 (PM10 31 → y≈63) -->
+          <line x1="0" y1="63" x2="280" y2="63" stroke="rgba(240,185,60,0.22)" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="283" y="66" font-size="7" fill="rgba(240,185,60,0.55)" font-family="-apple-system,sans-serif">보통</text>
+          <!-- 기준선: 좋음 — 상태에 따라 색 변경 -->
+          <line id="goodLine" x1="0" y1="80" x2="280" y2="80" stroke="rgba(79,195,232,0.18)" stroke-width="1"/>
+          <text id="goodText" x="283" y="83" font-size="7" fill="rgba(79,195,232,0.5)" font-family="-apple-system,sans-serif">좋음</text>
+          <!-- PM10 영역 + 라인 (주황) -->
+          <path id="area10" d="M0,68 L40,64 L80,58 L120,70 L160,62 L200,55 L240,60 L280,65 L280,80 L0,80 Z" fill="url(#gPM10)"/>
+          <polyline id="line10" points="0,68 40,64 80,58 120,70 160,62 200,55 240,60 280,65"
+            fill="none" stroke="#f5943a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <!-- PM2.5 영역 + 라인 (빨강) -->
+          <path id="area25" d="M0,72 L40,69 L80,65 L120,74 L160,67 L200,62 L240,66 L280,70 L280,80 L0,80 Z" fill="url(#gPM25)"/>
+          <polyline id="line25" points="0,72 40,69 80,65 120,74 160,67 200,62 240,66 280,70"
+            fill="none" stroke="#f06070" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5,3"/>
+          <!-- 포인트 -->
+          <circle cx="80" cy="58" r="3" fill="#f5943a"/>
+          <circle cx="80" cy="65" r="2.5" fill="#f06070" opacity="0.8"/>
+        </svg>
+      </div>
+    </div>
+    <div class="x-labels">
+      <span class="x-label">06시</span>
+      <span class="x-label">10시</span>
+      <span class="x-label">14시</span>
+      <span class="x-label">18시</span>
+      <span class="x-label">22시</span>
+    </div>
+  </div>
+
+  <!-- 이번 주 예보 -->
+  <div class="week-card">
+    <div class="card-label" style="margin-bottom:10px;">이번 주 예보</div>
+    <div class="week-list" id="weekList">
+      <!-- JS로 렌더 -->
+    </div>
+  </div>
+
+  <!-- 인근 지역 -->
+  <div class="nearby-card">
+    <div class="card-label" style="margin-bottom:10px;">인근 시·도 현황</div>
+    <div class="nearby-list">
+      <div class="nearby-item">
+        <div class="nearby-name">경기도</div>
+        <div class="nearby-vals">
+          <div class="nearby-pm">PM10 <b>35</b> · PM2.5 <b>18</b></div>
+          <div class="week-badge badge-good">좋음</div>
+        </div>
+      </div>
+      <div class="nearby-item">
+        <div class="nearby-name">인천광역시</div>
+        <div class="nearby-vals">
+          <div class="nearby-pm">PM10 <b>52</b> · PM2.5 <b>28</b></div>
+          <div class="week-badge badge-moderate">보통</div>
+        </div>
+      </div>
+      <div class="nearby-item">
+        <div class="nearby-name">충청남도</div>
+        <div class="nearby-vals">
+          <div class="nearby-pm">PM10 <b>41</b> · PM2.5 <b>22</b></div>
+          <div class="week-badge badge-moderate">보통</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공유 버튼 -->
+  <div class="share-btn" onclick="openShare()">
+    <span>↑</span> 지금 공기질 공유하기
+  </div>
+
+</div>
+</div>
+
+<!-- 오버레이 + 공유 시트 -->
+<div class="overlay" id="overlay" onclick="closeShare()"></div>
+<div class="share-sheet" id="shareSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">공기질 공유하기</div>
+  <div class="sheet-sub">현재 위치의 미세먼지 정보를 공유해요</div>
+  <div class="share-card-preview">
+    <div class="share-card-row" style="margin-bottom:8px;">
+      <div class="share-card-title">📍 서울 · 강남구 지금</div>
+    </div>
+    <div class="share-card-row">
+      <div>
+        <div style="font-size:9px;color:rgba(255,255,255,0.35);margin-bottom:2px;">PM10</div>
+        <div class="share-card-val c-good" id="spm10">22 <span style="font-size:11px;font-weight:400;opacity:0.6;">좋음</span></div>
+      </div>
+      <div>
+        <div style="font-size:9px;color:rgba(255,255,255,0.35);margin-bottom:2px;">PM2.5</div>
+        <div class="share-card-val c-good" id="spm25">11 <span style="font-size:11px;font-weight:400;opacity:0.6;">좋음</span></div>
+      </div>
+      <div style="text-align:right;">
+        <div class="week-badge badge-good" id="sgrade" style="font-size:13px;padding:4px 12px;">좋음</div>
+      </div>
+    </div>
+  </div>
+  <div class="share-actions">
+    <div class="share-action-btn" onclick="closeShare()">취소</div>
+    <div class="share-action-btn primary">토스로 공유</div>
+  </div>
+</div>
+
+<div class="desc-box">
+  <strong>v5 업데이트:</strong><br>
+  · 좋음 컬러 → <strong style="color:#4fc3e8">청량한 하늘색 #4fc3e8</strong> (맑은 하늘 느낌)<br>
+  · 그래프 PM10 → <strong style="color:#f5943a">주황 #f5943a</strong> / PM2.5 → <strong style="color:#f06070">빨강 #f06070</strong><br>
+  · 그래프 '좋음' 기준선도 상태에 맞춰 하늘색으로 변경<br>
+  · <strong>이번 주 예보</strong> 카드 추가 — 요일별 PM10/PM2.5 + 수평 바 + 등급
+</div>
+
+<script>
+/* ─── 주간 데이터 (좋음/보통/나쁨 별) ─── */
+const WEEK = {
+  good: [
+    { day:'월', today:false, pm10:18, pm25:9,  grade:'good' },
+    { day:'화', today:false, pm10:24, pm25:12, grade:'good' },
+    { day:'수', today:true,  pm10:22, pm25:11, grade:'good' },
+    { day:'목', today:false, pm10:35, pm25:20, grade:'good' },
+    { day:'금', today:false, pm10:55, pm25:30, grade:'moderate' },
+    { day:'토', today:false, pm10:42, pm25:22, grade:'moderate' },
+    { day:'일', today:false, pm10:28, pm25:14, grade:'good' },
+  ],
+  moderate: [
+    { day:'월', today:false, pm10:45, pm25:24, grade:'moderate' },
+    { day:'화', today:false, pm10:62, pm25:33, grade:'moderate' },
+    { day:'수', today:true,  pm10:65, pm25:32, grade:'moderate' },
+    { day:'목', today:false, pm10:80, pm25:42, grade:'bad' },
+    { day:'금', today:false, pm10:58, pm25:29, grade:'moderate' },
+    { day:'토', today:false, pm10:35, pm25:18, grade:'good' },
+    { day:'일', today:false, pm10:40, pm25:21, grade:'good' },
+  ],
+  bad: [
+    { day:'월', today:false, pm10:88, pm25:52, grade:'bad' },
+    { day:'화', today:false, pm10:102, pm25:60, grade:'bad' },
+    { day:'수', today:true,  pm10:115, pm25:68, grade:'bad' },
+    { day:'목', today:false, pm10:95,  pm25:55, grade:'bad' },
+    { day:'금', today:false, pm10:65,  pm25:34, grade:'moderate' },
+    { day:'토', today:false, pm10:40,  pm25:20, grade:'good' },
+    { day:'일', today:false, pm10:32,  pm25:16, grade:'good' },
+  ]
+};
+
+const STATE_CFG = {
+  good: {
+    bg: 'bg-good', cls: 'c-good',
+    pm10:{g:'좋음',v:'22'}, pm25:{g:'좋음',v:'11'},
+    chips:[['마스크 불필요','chip-good'],['환기 OK','chip-good'],['외출 OK','chip-good']],
+    msg:'오늘은 마음껏 외출해도 좋아요. 야외 운동도 문제없어요 ☀️',
+    pts10:'0,68 40,64 80,58 120,70 160,62 200,55 240,60 280,65',
+    pts25:'0,72 40,69 80,65 120,74 160,67 200,62 240,66 280,70',
+    goodLineColor:'rgba(79,195,232,0.25)', goodTextColor:'rgba(79,195,232,0.6)', badgeCls:'badge-good'
+  },
+  moderate: {
+    bg: 'bg-moderate', cls: 'c-moderate',
+    pm10:{g:'보통',v:'65'}, pm25:{g:'보통',v:'32'},
+    chips:[['마스크 권장','chip-moderate'],['장시간 환기 주의','chip-moderate'],['민감군 외출 자제','chip-moderate']],
+    msg:'민감군(어린이·노인·호흡기 질환자)은 외출을 자제해 주세요. 마스크 착용을 권장해요 😷',
+    pts10:'0,50 40,45 80,40 120,55 160,38 200,35 240,42 280,48',
+    pts25:'0,58 40,54 80,50 120,62 160,48 200,45 240,52 280,57',
+    goodLineColor:'rgba(240,185,60,0.15)', goodTextColor:'rgba(240,185,60,0.4)', badgeCls:'badge-moderate'
+  },
+  bad: {
+    bg: 'bg-bad', cls: 'c-bad',
+    pm10:{g:'나쁨',v:'115'}, pm25:{g:'나쁨',v:'68'},
+    chips:[['KF94 필수','chip-bad'],['환기 금지','chip-bad'],['외출 자제','chip-bad']],
+    msg:'오늘은 외출을 최소화하세요. 외출 시 KF94 마스크를 반드시 착용해 주세요 🚫',
+    pts10:'0,25 40,18 80,14 120,22 160,10 200,8 240,16 280,20',
+    pts25:'0,40 40,35 80,30 120,38 160,26 200,22 240,30 280,35',
+    goodLineColor:'rgba(240,96,64,0.12)', goodTextColor:'rgba(240,96,64,0.35)', badgeCls:'badge-bad'
+  }
+};
+
+function gradeColor(g) {
+  return g==='good'?'#4fc3e8': g==='moderate'?'#f0b93c':'#f06040';
+}
+function badgeCls(g) {
+  return `week-badge badge-${g}`;
+}
+function ptsToArea(pts, base=80) {
+  const pairs = pts.split(' ').map(p=>p.split(','));
+  const f=pairs[0], l=pairs[pairs.length-1];
+  return `M${pts.replace(/ /g,' L')} L${l[0]},${base} L${f[0]},${base} Z`;
+}
+
+function renderWeek(state) {
+  const days = WEEK[state];
+  const list = document.getElementById('weekList');
+  list.innerHTML = days.map(d => {
+    const barPct = Math.min(100, Math.round(d.pm10 / 1.5));
+    const barColor = gradeColor(d.grade);
+    return `
+      <div class="week-item">
+        <div class="week-day${d.today?' today':''}">${d.day}${d.today?'<br><span style="font-size:8px;opacity:0.6">오늘</span>':''}</div>
+        <div class="week-bar-wrap"><div class="week-bar" style="width:${barPct}%;background:${barColor};opacity:0.7;"></div></div>
+        <div class="week-vals">PM10 <b>${d.pm10}</b> · <b style="color:rgba(240,96,112,0.8)">${d.pm25}</b></div>
+        <div class="${badgeCls(d.grade)}">${d.grade==='good'?'좋음':d.grade==='moderate'?'보통':'나쁨'}</div>
+      </div>`;
+  }).join('');
+}
+
+function setState(s, btn) {
+  const d = STATE_CFG[s];
+  document.getElementById('app').className = 'app-content ' + d.bg;
+
+  ['10','25'].forEach(k=>{
+    const info = d['pm'+k];
+    document.getElementById('g'+k).textContent = info.g;
+    document.getElementById('g'+k).className = 'pm-grade ' + d.cls;
+    document.getElementById('v'+k).textContent = info.v;
+    document.getElementById('v'+k).className = 'pm-value ' + d.cls;
+  });
+  document.getElementById('chips').innerHTML = d.chips.map(([t,c])=>`<div class="chip ${c}">${t}</div>`).join('');
+  document.getElementById('hmsg').textContent = d.msg;
+
+  document.getElementById('line10').setAttribute('points', d.pts10);
+  document.getElementById('area10').setAttribute('d', ptsToArea(d.pts10));
+  document.getElementById('line25').setAttribute('points', d.pts25);
+  document.getElementById('area25').setAttribute('d', ptsToArea(d.pts25));
+
+  // 좋음 기준선 색상
+  document.getElementById('goodLine').setAttribute('stroke', d.goodLineColor);
+  document.getElementById('goodText').setAttribute('fill', d.goodTextColor);
+
+  // 공유 시트
+  document.getElementById('spm10').innerHTML = d.pm10.v+` <span style="font-size:11px;font-weight:400;opacity:0.6">${d.pm10.g}</span>`;
+  document.getElementById('spm25').innerHTML = d.pm25.v+` <span style="font-size:11px;font-weight:400;opacity:0.6">${d.pm25.g}</span>`;
+  ['spm10','spm25'].forEach(id=>{ document.getElementById(id).className='share-card-val '+d.cls; });
+  document.getElementById('sgrade').textContent = d.pm10.g;
+  document.getElementById('sgrade').className = 'week-badge ' + d.badgeCls;
+
+  renderWeek(s);
+  document.querySelectorAll('.switcher button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function openShare(){ document.getElementById('overlay').classList.add('open'); document.getElementById('shareSheet').classList.add('open'); }
+function closeShare(){ document.getElementById('overlay').classList.remove('open'); document.getElementById('shareSheet').classList.remove('open'); }
+
+// 초기 렌더
+renderWeek('good');
+</script>
+</body>
+</html>

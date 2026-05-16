@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Layout B v3</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #111118;
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+    gap: 14px;
+  }
+  .page-label {
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: rgba(255,255,255,0.3); align-self: flex-start;
+  }
+  .switcher {
+    display: flex; gap: 8px; align-self: flex-start;
+  }
+  .switcher button {
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.6);
+    font-size: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .switcher button.active {
+    border-color: rgba(255,255,255,0.35); background: rgba(255,255,255,0.14); color: white;
+  }
+
+  .phone-frame {
+    width: 100%; max-width: 360px;
+    border-radius: 28px; overflow: hidden;
+  }
+  .app-content {
+    padding: 22px 16px 36px;
+    min-height: 820px;
+    transition: background 0.7s ease;
+  }
+
+  /* ===== 배경 팔레트 ===== */
+  /* 좋음 — 따뜻한 낮, 자연광 느낌 */
+  .bg-good {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(120,210,140,0.18) 0%, transparent 70%),
+      linear-gradient(175deg, #0e1f13 0%, #121c14 40%, #111118 100%);
+  }
+  /* 보통 — 흐린 오후 */
+  .bg-moderate {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(230,180,60,0.15) 0%, transparent 70%),
+      linear-gradient(175deg, #1c1a0e 0%, #191508 40%, #111118 100%);
+  }
+  /* 나쁨 — 붉은 안개 */
+  .bg-bad {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(240,90,50,0.16) 0%, transparent 70%),
+      linear-gradient(175deg, #1f0e08 0%, #1a0a06 40%, #111118 100%);
+  }
+
+  /* 헤더 */
+  .app-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 22px;
+  }
+  .location { font-size: 13px; color: rgba(255,255,255,0.45); }
+  .refresh { width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; }
+
+  /* PM 카드 */
+  .pm-grid { display: flex; gap: 10px; margin-bottom: 12px; }
+  .pm-card {
+    flex: 1;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px; padding: 16px 12px 14px;
+    text-align: center;
+    backdrop-filter: blur(8px);
+  }
+  /* 등급 — 크게 */
+  .pm-grade {
+    font-size: 26px; font-weight: 800; letter-spacing: -0.5px;
+    line-height: 1; margin-bottom: 3px;
+  }
+  /* 라벨 */
+  .pm-label {
+    font-size: 10px; color: rgba(255,255,255,0.38);
+    text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 6px;
+  }
+  /* 수치 — 작게 */
+  .pm-value {
+    font-size: 14px; font-weight: 600; opacity: 0.6;
+  }
+  .pm-unit { font-size: 9px; color: rgba(255,255,255,0.28); margin-top: 1px; }
+
+  .c-good { color: #6dce7e; }
+  .c-moderate { color: #f0b93c; }
+  .c-bad { color: #f06040; }
+
+  /* 행동 칩 */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { border-radius: 20px; padding: 5px 11px; font-size: 11px; border: 1px solid; }
+  .chip-good    { background: rgba(109,206,126,0.1); border-color: rgba(109,206,126,0.28); color: #6dce7e; }
+  .chip-moderate{ background: rgba(240,185,60,0.1); border-color: rgba(240,185,60,0.28); color: #f0b93c; }
+  .chip-bad     { background: rgba(240,96,64,0.1); border-color: rgba(240,96,64,0.28); color: #f06040; }
+
+  /* 건강 카드 */
+  .health-card {
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+    backdrop-filter: blur(6px);
+  }
+  .health-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.3); margin-bottom: 5px; }
+  .health-msg { font-size: 13px; color: rgba(255,255,255,0.82); line-height: 1.55; }
+
+  /* 그래프 */
+  .chart-card {
+    background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 14px 14px 10px;
+    margin-bottom: 12px;
+    backdrop-filter: blur(6px);
+  }
+  .chart-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+  .chart-title { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.3); }
+  .chart-legend { display: flex; gap: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 9px; color: rgba(255,255,255,0.45); }
+  .legend-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  /* 그래프 컨테이너: Y축 + SVG */
+  .chart-body { display: flex; gap: 6px; }
+  .y-axis {
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding-bottom: 2px; width: 22px; flex-shrink: 0;
+  }
+  .y-tick { font-size: 8px; color: rgba(255,255,255,0.28); text-align: right; line-height: 1; }
+  .chart-svg-wrap { flex: 1; }
+  svg.line-chart { width: 100%; height: 90px; display: block; overflow: visible; }
+  .x-labels { display: flex; justify-content: space-between; margin-top: 5px; padding-left: 28px; }
+  .x-label { font-size: 8px; color: rgba(255,255,255,0.28); }
+
+  /* 인근 지역 */
+  .nearby-card {
+    background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 12px 14px;
+    backdrop-filter: blur(6px);
+  }
+  .nearby-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.3); margin-bottom: 10px; }
+  .nearby-list { display: flex; flex-direction: column; gap: 7px; }
+  .nearby-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px;
+    background: rgba(255,255,255,0.04); border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.055);
+  }
+  .nearby-name { font-size: 12px; color: rgba(255,255,255,0.68); }
+  .nearby-vals { display: flex; gap: 10px; align-items: center; }
+  .nearby-pm { font-size: 10px; color: rgba(255,255,255,0.38); }
+  .nearby-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9px; }
+  .badge-good     { background: rgba(109,206,126,0.13); color: #6dce7e; }
+  .badge-moderate { background: rgba(240,185,60,0.13); color: #f0b93c; }
+  .badge-bad      { background: rgba(240,96,64,0.13); color: #f06040; }
+
+  .desc-box {
+    max-width: 360px; width: 100%;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; padding: 14px;
+    font-size: 12px; color: rgba(255,255,255,0.55); line-height: 1.65;
+  }
+  .desc-box strong { color: rgba(255,255,255,0.82); }
+</style>
+</head>
+<body>
+
+<div class="page-label">B v3 — PM2가지 라인 + Y축 가이드 + 따뜻한 좋음 배경</div>
+
+<div class="switcher">
+  <button class="active" onclick="setState('good',this)">🌿 좋음</button>
+  <button onclick="setState('moderate',this)">🌤 보통</button>
+  <button onclick="setState('bad',this)">🌫 나쁨</button>
+</div>
+
+<div class="phone-frame">
+<div class="app-content bg-good" id="app">
+
+  <!-- 헤더 -->
+  <div class="app-header">
+    <div class="location">📍 서울특별시 · 강남구</div>
+    <div class="refresh">↺</div>
+  </div>
+
+  <!-- PM 카드 -->
+  <div class="pm-grid">
+    <div class="pm-card">
+      <div class="pm-grade c-good" id="g10">좋음</div>
+      <div class="pm-label">PM10</div>
+      <div class="pm-value c-good" id="v10">22</div>
+      <div class="pm-unit">μg/m³</div>
+    </div>
+    <div class="pm-card">
+      <div class="pm-grade c-good" id="g25">좋음</div>
+      <div class="pm-label">PM2.5</div>
+      <div class="pm-value c-good" id="v25">11</div>
+      <div class="pm-unit">μg/m³</div>
+    </div>
+  </div>
+
+  <!-- 칩 -->
+  <div class="chips" id="chips">
+    <div class="chip chip-good">마스크 불필요</div>
+    <div class="chip chip-good">환기 OK</div>
+    <div class="chip chip-good">외출 OK</div>
+  </div>
+
+  <!-- 건강 카드 -->
+  <div class="health-card">
+    <div class="health-label">건강 가이드</div>
+    <div class="health-msg" id="hmsg">오늘은 마음껏 외출해도 좋아요. 야외 운동도 문제없어요 🌿</div>
+  </div>
+
+  <!-- 그래프 -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <div class="chart-title">24시간 추이</div>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#6dce7e"></div>PM10</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#60b8f5"></div>PM2.5</div>
+      </div>
+    </div>
+
+    <div class="chart-body">
+      <!-- Y축 레이블 (위→아래: 150, 100, 80, 30, 0) -->
+      <div class="y-axis">
+        <div class="y-tick">150</div>
+        <div class="y-tick">80</div>
+        <div class="y-tick">30</div>
+        <div class="y-tick">0</div>
+      </div>
+
+      <!-- SVG 그래프 -->
+      <div class="chart-svg-wrap">
+        <svg class="line-chart" viewBox="0 0 280 90" preserveAspectRatio="none" id="svg">
+          <defs>
+            <linearGradient id="gPM10" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6dce7e" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#6dce7e" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="gPM25" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#60b8f5" stop-opacity="0.2"/>
+              <stop offset="100%" stop-color="#60b8f5" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Y축 가이드라인 + 등급 레이블 -->
+          <!-- 나쁨 기준선 PM10=81 → y = (1 - 81/150)*80 ≈ 37 -->
+          <line x1="0" y1="37" x2="280" y2="37" stroke="rgba(240,96,64,0.25)" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="282" y="40" font-size="7" fill="rgba(240,96,64,0.6)" font-family="-apple-system,sans-serif">나쁨</text>
+
+          <!-- 보통 기준선 PM10=31 → y = (1 - 31/150)*80 ≈ 63 -->
+          <line x1="0" y1="63" x2="280" y2="63" stroke="rgba(240,185,60,0.25)" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="282" y="66" font-size="7" fill="rgba(240,185,60,0.6)" font-family="-apple-system,sans-serif">보통</text>
+
+          <!-- 좋음 기준선 PM10=0 → y=80 (바닥) -->
+          <line x1="0" y1="80" x2="280" y2="80" stroke="rgba(109,206,126,0.15)" stroke-width="1"/>
+          <text x="282" y="83" font-size="7" fill="rgba(109,206,126,0.5)" font-family="-apple-system,sans-serif">좋음</text>
+
+          <!-- PM10 영역 채우기 (좋음 데이터 기준) -->
+          <path id="area10"
+            d="M0,68 L40,64 L80,58 L120,70 L160,62 L200,55 L240,60 L280,65 L280,80 L0,80 Z"
+            fill="url(#gPM10)"/>
+          <!-- PM10 라인 -->
+          <polyline id="line10"
+            points="0,68 40,64 80,58 120,70 160,62 200,55 240,60 280,65"
+            fill="none" stroke="#6dce7e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+
+          <!-- PM2.5 영역 채우기 -->
+          <path id="area25"
+            d="M0,72 L40,69 L80,65 L120,74 L160,67 L200,62 L240,66 L280,70 L280,80 L0,80 Z"
+            fill="url(#gPM25)"/>
+          <!-- PM2.5 라인 -->
+          <polyline id="line25"
+            points="0,72 40,69 80,65 120,74 160,67 200,62 240,66 280,70"
+            fill="none" stroke="#60b8f5" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6,3"/>
+
+          <!-- 데이터 포인트 (PM10 현재) -->
+          <circle cx="80" cy="58" r="3" fill="#6dce7e"/>
+          <circle cx="200" cy="55" r="3" fill="#6dce7e"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- X축 레이블 -->
+    <div class="x-labels">
+      <span class="x-label">06시</span>
+      <span class="x-label">10시</span>
+      <span class="x-label">14시</span>
+      <span class="x-label">18시</span>
+      <span class="x-label">22시</span>
+    </div>
+  </div>
+
+  <!-- 인근 지역 -->
+  <div class="nearby-card">
+    <div class="nearby-label">인근 시·도 현황</div>
+    <div class="nearby-list">
+      <div class="nearby-item">
+        <div class="nearby-name">경기도</div>
+        <div class="nearby-vals">
+          <div class="nearby-pm">PM10 <b>35</b> · PM2.5 <b>18</b></div>
+          <div class="nearby-badge badge-good">좋음</div>
+        </div>
+      </div>
+      <div class="nearby-item">
+        <div class="nearby-name">인천광역시</div>
+        <div class="nearby-vals">
+          <div class="nearby-pm">PM10 <b>52</b> · PM2.5 <b>28</b></div>
+          <div class="nearby-badge badge-moderate">보통</div>
+        </div>
+      </div>
+      <div class="nearby-item">
+        <div class="nearby-name">충청남도</div>
+        <div class="nearby-vals">
+          <div class="nearby-pm">PM10 <b>41</b> · PM2.5 <b>22</b></div>
+          <div class="nearby-badge badge-moderate">보통</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<div class="desc-box">
+  <strong>이번 업데이트:</strong><br>
+  · 그래프 — <strong>PM10(실선 초록) + PM2.5(점선 파랑)</strong> 동시 표시<br>
+  · <strong>Y축 수치</strong> + 나쁨/보통/좋음 <strong>가로 기준선</strong> 추가<br>
+  · PM 카드 — 등급 글자 <strong>크게</strong>, 수치 <strong>작게·흐리게</strong><br>
+  · 좋음 배경 — 차갑고 기계적인 느낌 → <strong>자연광·따뜻한 초록</strong> 톤으로 변경
+</div>
+
+<script>
+const DATA = {
+  good: {
+    bg: 'bg-good',
+    pm10: { g:'좋음', v:'22', cls:'c-good' },
+    pm25: { g:'좋음', v:'11', cls:'c-good' },
+    chips: [
+      ['마스크 불필요','chip-good'],['환기 OK','chip-good'],['외출 OK','chip-good']
+    ],
+    msg: '오늘은 마음껏 외출해도 좋아요. 야외 운동도 문제없어요 🌿',
+    // SVG points (y값: 0=top, 80=bottom, 최대 150 기준)
+    pts10: '0,68 40,64 80,58 120,70 160,62 200,55 240,60 280,65',
+    pts25: '0,72 40,69 80,65 120,74 160,67 200,62 240,66 280,70',
+    col10: '#6dce7e',
+  },
+  moderate: {
+    bg: 'bg-moderate',
+    pm10: { g:'보통', v:'65', cls:'c-moderate' },
+    pm25: { g:'보통', v:'32', cls:'c-moderate' },
+    chips: [
+      ['마스크 권장','chip-moderate'],['장시간 환기 주의','chip-moderate'],['민감군 외출 자제','chip-moderate']
+    ],
+    msg: '민감군(어린이·노인·호흡기 질환자)은 외출을 자제해 주세요. 마스크 착용을 권장해요 😷',
+    pts10: '0,50 40,45 80,40 120,55 160,38 200,35 240,42 280,48',
+    pts25: '0,58 40,54 80,50 120,62 160,48 200,45 240,52 280,57',
+    col10: '#f0b93c',
+  },
+  bad: {
+    bg: 'bg-bad',
+    pm10: { g:'나쁨', v:'115', cls:'c-bad' },
+    pm25: { g:'나쁨', v:'68', cls:'c-bad' },
+    chips: [
+      ['KF94 필수','chip-bad'],['환기 금지','chip-bad'],['외출 자제','chip-bad']
+    ],
+    msg: '오늘은 외출을 최소화하세요. 외출 시 KF94 마스크를 반드시 착용해 주세요 🚫',
+    pts10: '0,25 40,18 80,14 120,22 160,10 200,8 240,16 280,20',
+    pts25: '0,40 40,35 80,30 120,38 160,26 200,22 240,30 280,35',
+    col10: '#f06040',
+  }
+};
+
+function ptsToArea(pts, base=80) {
+  const pairs = pts.split(' ').map(p => p.split(','));
+  const first = pairs[0], last = pairs[pairs.length-1];
+  return `M${pts.replace(/ /g,' L')} L${last[0]},${base} L${first[0]},${base} Z`;
+}
+
+function setState(s, btn) {
+  const d = DATA[s];
+  const app = document.getElementById('app');
+  app.className = 'app-content ' + d.bg;
+
+  // PM 카드
+  ['10','25'].forEach(k => {
+    const info = d['pm'+k];
+    document.getElementById('g'+k).textContent = info.g;
+    document.getElementById('g'+k).className = 'pm-grade ' + info.cls;
+    document.getElementById('v'+k).textContent = info.v;
+    document.getElementById('v'+k).className = 'pm-value ' + info.cls;
+  });
+
+  // 칩
+  document.getElementById('chips').innerHTML =
+    d.chips.map(([t,c]) => `<div class="chip ${c}">${t}</div>`).join('');
+
+  // 건강 메시지
+  document.getElementById('hmsg').textContent = d.msg;
+
+  // 그래프
+  document.getElementById('line10').setAttribute('points', d.pts10);
+  document.getElementById('line10').setAttribute('stroke', d.col10);
+  document.getElementById('area10').setAttribute('d', ptsToArea(d.pts10));
+  document.getElementById('area10').setAttribute('fill', `url(#gPM10)`);
+  document.querySelector('#gPM10 stop').setAttribute('stop-color', d.col10);
+
+  document.getElementById('line25').setAttribute('points', d.pts25);
+  document.getElementById('area25').setAttribute('d', ptsToArea(d.pts25));
+
+  // 버튼
+  document.querySelectorAll('.switcher button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
