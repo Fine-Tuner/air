@@ -78,7 +78,8 @@ export interface NearestStationResult {
 }
 
 export function useNearestStation(
-  coords: { lat: number; lng: number } | null
+  coords: { lat: number; lng: number } | null,
+  refreshKey: number = 0
 ): NearestStationResult[] {
   const [results, setResults] = useState<NearestStationResult[]>([]);
 
@@ -113,7 +114,7 @@ export function useNearestStation(
         if (parsed.length > 0) setResults(parsed);
       })
       .catch(() => {/* 실패 시 빈 배열 유지 */});
-  }, [coords?.lat, coords?.lng]);
+  }, [coords?.lat, coords?.lng, refreshKey]);
 
   return results;
 }

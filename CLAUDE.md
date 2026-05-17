@@ -75,6 +75,7 @@ Configures the Apps in Toss build: `appName`, brand colors, and local dev host/p
 | `useTemperature.ts` | `useTemperature(coords)` | open-meteo → { temp, loading } |
 | `useInAppAds.tsx` | `useInAppAds()` | Apps in Toss 인앱 광고 |
 | `useInAppPurchase.ts` | `useInAppPurchase()` | Apps in Toss 인앱 결제 |
+| `useNearestSubway.ts` | `useNearestSubway(coords)` | GPS 좌표 → 가장 가까운 지하철역 PM2.5 데이터 (지하역사 API) |
 
 ### Components — `src/components/`
 | File | Props 요약 |
@@ -90,6 +91,7 @@ Configures the Apps in Toss build: `appName`, brand colors, and local dev host/p
 | `ShareCard.tsx` | 공유용 카드 이미지 컴포넌트 |
 | `RegionPicker.tsx` | `{ open, currentSido, currentStation, onSelect, onClose, t, isDark }` |
 | `AirMap.tsx` | `{ open, onClose, stations, isDark }` |
+| `SubwayCard.tsx` | `{ subway: NearestSubwayData, t: ThemeTokens, isDark }` — 가장 가까운 지하철역 PM2.5 한 줄 카드 |
 
 ### Utils — `src/utils/`
 | File | 주요 exports |

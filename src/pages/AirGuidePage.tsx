@@ -3,6 +3,7 @@ import { ExternalLink, Moon, Sun, RefreshCcw, MapPin, ChevronDown, Map, LocateFi
 import { useLocation } from "../hooks/useLocation";
 import { useAirQuality } from "../hooks/useAirQuality";
 import { GRADE_INFO, generateWeekForecast, generateHourlyData } from "../utils/gradeUtils";
+import type { Grade } from "../utils/gradeUtils";
 import { getTheme } from "../utils/themeUtils";
 import { getRelativeTime } from "../utils/timeUtils";
 import { AuraBg } from "../components/AuraBg";
@@ -15,7 +16,9 @@ import { NearbyRegions } from "../components/NearbyRegions";
 import { ShareSheet } from "../components/ShareSheet";
 import { RegionPicker } from "../components/RegionPicker";
 import { AirMap } from "../components/AirMap";
+import { SubwayCard } from "../components/SubwayCard";
 import { useNearestStation } from "../hooks/useNearestStation";
+import { useNearestSubway } from "../hooks/useNearestSubway";
 import { useNearbyStations } from "../hooks/useNearbyStations";
 import { useTemperature } from "../hooks/useTemperature";
 
@@ -31,23 +34,22 @@ function useSystemDark() {
   return sysDark;
 }
 
-const ALL_GRADES: Grade[] = ["best", "good", "fair", "moderate", "bad", "veryBad", "hazardous", "worst"];
-
 export function AirGuidePage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [regionOpen, setRegionOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [manualRegion, setManualRegion] = useState<{ sido: string; display: string } | null>(null);
   const [manualStationName, setManualStationName] = useState<string | null>(null);
-  const [debugGrade, setDebugGrade] = useState<Grade | null>(null);
+  const [gpsRefreshKey, setGpsRefreshKey] = useState(0);
   const sysDark = useSystemDark();
   // null = 기기 설정 따름, true/false = 강제 지정
   const [forceDark, setForceDark] = useState<boolean | null>(null);
   const isDark = forceDark !== null ? forceDark : sysDark;
 
   const location = useLocation();
-  const nearestStation = useNearestStation(location.coords);
+  const nearestStation = useNearestStation(location.coords, gpsRefreshKey);
   const { temp, loading: tempLoading } = useTemperature(location.coords);
+  const { data: nearestSubway } = useNearestSubway(location.coords);
 
   // 수동 선택 > GPS 가장 가까운 측정소의 sido > GPS 좌표로 계산한 sido
   const nearestFirst = nearestStation[0] ?? null;
@@ -76,9 +78,11 @@ export function AirGuidePage() {
   const resetToGPS = () => {
     setManualRegion(null);
     setManualStationName(null);
+    location.refresh();
+    setGpsRefreshKey((k) => k + 1);
   };
 
-  const grade = debugGrade ?? current?.pm10Grade ?? "good";
+  const grade = current?.pm10Grade ?? "good";
   const { bgGradient, bgGradientLight, color } = GRADE_INFO[grade];
   const t = getTheme(isDark);
 
@@ -301,6 +305,10 @@ export function AirGuidePage() {
                 <TempCard temp={temp} loading={tempLoading} isDark={isDark} />
               </div>
 
+              {nearestSubway && (
+                <SubwayCard subway={nearestSubway} t={t} isDark={isDark} />
+              )}
+
               <HealthGuide grade={grade} pm25Grade={current.pm25Grade} isDark={isDark} />
               <LineChart data={hourlyData} grade={grade} isDark={isDark} />
               <WeekForecast days={weekData} isDark={isDark} />
@@ -363,44 +371,6 @@ export function AirGuidePage() {
         isDark={isDark}
       />
 
-      {/* 디버그: 단계별 색상 테스트 바 */}
-      <div style={{
-        position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)",
-        width: "100%", maxWidth: 480, zIndex: 200,
-        background: "rgba(0,0,0,0.85)", backdropFilter: "blur(12px)",
-        borderTop: "1px solid rgba(255,255,255,0.1)",
-        padding: "8px 12px 12px",
-      }}>
-        <div style={{ fontSize: 9, color: "rgba(255,255,255,0.35)", marginBottom: 6, textAlign: "center", letterSpacing: 0.5 }}>
-          DEBUG · 단계 테스트
-        </div>
-        <div style={{ display: "flex", gap: 4 }}>
-          {ALL_GRADES.map((g) => {
-            const info = GRADE_INFO[g];
-            const isActive = grade === g;
-            return (
-              <button
-                key={g}
-                onClick={() => setDebugGrade(debugGrade === g ? null : g)}
-                style={{
-                  flex: 1, padding: "5px 2px",
-                  background: isActive ? info.color : "rgba(255,255,255,0.07)",
-                  border: `1px solid ${isActive ? info.color : "rgba(255,255,255,0.12)"}`,
-                  borderRadius: 8,
-                  color: isActive ? "#fff" : "rgba(255,255,255,0.45)",
-                  fontSize: 8, fontWeight: isActive ? 700 : 400,
-                  cursor: "pointer", textAlign: "center",
-                  transition: "all 0.2s",
-                  lineHeight: 1.3,
-                  whiteSpace: "pre-wrap",
-                }}
-              >
-                {info.label.replace(" ", "\n")}
-              </button>
-            );
-          })}
-        </div>
-      </div>
     </>
   );
 }
