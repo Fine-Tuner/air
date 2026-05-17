@@ -235,16 +235,18 @@ export const GOOD_TEXT_COLOR: Record<Grade, string> = {
   worst:     "rgba(155,44,155,0.5)",
 };
 
-const RELATIVE_LABELS = ["오늘", "내일", "모레", "글피"];
-const FORECAST_FACTORS = [1.0, 1.2, 0.9, 1.15];
+const KO_DAY = ["일", "월", "화", "수", "목", "금", "토"];
+const FORECAST_FACTORS = [1.0, 1.2, 0.9, 1.15, 1.05];
 
 export function generateWeekForecast(pm10: number, pm25: number): WeekDay[] {
-  return RELATIVE_LABELS.map((label, i) => {
-    const factor = FORECAST_FACTORS[i];
+  const today = new Date();
+  return FORECAST_FACTORS.map((factor, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
     const dayPm10 = Math.max(5, Math.round(pm10 * factor));
     const dayPm25 = Math.max(3, Math.round(pm25 * factor));
     return {
-      dayLabel: label,
+      dayLabel: i === 0 ? "오늘" : KO_DAY[d.getDay()],
       isToday: i === 0,
       pm10: dayPm10,
       pm25: dayPm25,

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 export interface LocationState {
   sidoName: string | null;
@@ -56,21 +56,33 @@ const SIDO_DISPLAY: Record<string, string> = {
   강원: "강원특별자치도",
 };
 
-export function useLocation(): LocationState {
-  const [state, setState] = useState<LocationState>({
-    sidoName: null,
-    displayName: null,
-    coords: null,
-    loading: true,
-    error: null,
+// DEV 테스트용: localStorage.debugCoords = '{"lat":37.4981,"lng":127.0275}' 설정 시 사용
+const _raw = typeof localStorage !== "undefined" ? localStorage.getItem("debugCoords") : null;
+const DEBUG_COORDS: { lat: number; lng: number } | null = _raw ? JSON.parse(_raw) : null;
+
+export function useLocation(): LocationState & { refresh: () => void } {
+  const [state, setState] = useState<LocationState>(() => {
+    if (DEBUG_COORDS) {
+      const { lat, lng } = DEBUG_COORDS;
+      const sido = coordsToSido(lat, lng);
+      return { sidoName: sido, displayName: SIDO_DISPLAY[sido] ?? sido, coords: { lat, lng }, loading: false, error: null };
+    }
+    return { sidoName: null, displayName: null, coords: null, loading: true, error: null };
   });
 
-  useEffect(() => {
+  const fetchLocation = useCallback(() => {
+    if (DEBUG_COORDS) {
+      const { lat, lng } = DEBUG_COORDS;
+      const sido = coordsToSido(lat, lng);
+      setState({ sidoName: sido, displayName: SIDO_DISPLAY[sido] ?? sido, coords: { lat, lng }, loading: false, error: null });
+      return;
+    }
     if (!navigator.geolocation) {
       setState({ sidoName: "서울", displayName: "서울특별시", coords: null, loading: false, error: null });
       return;
     }
 
+    setState((s) => ({ ...s, loading: true }));
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude: lat, longitude: lng } = pos.coords;
@@ -86,9 +98,13 @@ export function useLocation(): LocationState {
       () => {
         setState({ sidoName: "서울", displayName: "서울특별시", coords: null, loading: false, error: null });
       },
-      { timeout: 8000 }
+      { timeout: 8000, maximumAge: 0 }
     );
   }, []);
 
-  return state;
+  useEffect(() => {
+    fetchLocation();
+  }, [fetchLocation]);
+
+  return { ...state, refresh: fetchLocation };
 }

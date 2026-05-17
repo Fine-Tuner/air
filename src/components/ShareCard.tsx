@@ -83,10 +83,9 @@ export const ShareCard = forwardRef<HTMLDivElement, Props>(
         </div>
         <div
           style={{
-            fontSize: 9,
+            fontSize: 8.5,
             color: textMuted,
-            textTransform: "uppercase",
-            letterSpacing: 1.5,
+            letterSpacing: 0.3,
             marginBottom: 8,
             fontWeight: 500,
           }}
@@ -146,8 +145,8 @@ export const ShareCard = forwardRef<HTMLDivElement, Props>(
 
         {/* Metric cards */}
         <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          {metricCard(color, pm10Label, "PM10", current?.pm10Value)}
-          {metricCard(pm25Info.color, pm25Info.label, "PM2.5", current?.pm25Value)}
+          {metricCard(color, pm10Label, "PM10(미세먼지)", current?.pm10Value)}
+          {metricCard(pm25Info.color, pm25Info.label, "PM2.5(초미세먼지)", current?.pm25Value)}
 
           {/* Temp card */}
           <div
