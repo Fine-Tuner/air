@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MapPin, ChevronRight, ArrowLeft } from "lucide-react";
+import { MapPin, ChevronRight, ArrowLeft, Search } from "lucide-react";
 import type { ThemeTokens } from "../utils/themeUtils";
 import { GRADE_INFO, calcGrade, calcGradePM25 } from "../utils/gradeUtils";
 
@@ -28,6 +28,25 @@ const REGIONS: { sido: string; display: string }[] = [
   { sido: "제주", display: "제주특별자치도" },
 ];
 
+const HIGHLIGHT_COLOR = "#3b82f6";
+
+function highlight(text: string, query: string) {
+  if (!query) return <>{text}</>;
+  const parts = text.split(query);
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={i}>
+          {part}
+          {i < parts.length - 1 && (
+            <span style={{ color: HIGHLIGHT_COLOR, fontWeight: 600 }}>{query}</span>
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
+
 interface StationItem {
   stationName: string;
   pm10Value: number;
@@ -53,6 +72,8 @@ export function RegionPicker({
   const [pendingDisplay, setPendingDisplay] = useState<string>("");
   const [stations, setStations] = useState<StationItem[]>([]);
   const [loadingStations, setLoadingStations] = useState(false);
+  const [regionQuery, setRegionQuery] = useState("");
+  const [stationQuery, setStationQuery] = useState("");
 
   // 시도 선택 시 내부적으로 측정소 목록 fetch
   useEffect(() => {
@@ -86,10 +107,24 @@ export function RegionPicker({
       .finally(() => setLoadingStations(false));
   }, [pendingSido]);
 
+  const filteredRegions = REGIONS.filter(({ display }) =>
+    display.includes(regionQuery.trim())
+  );
+
+  const filteredStations = stations.filter(({ stationName }) =>
+    stationName.includes(stationQuery.trim())
+  );
+
   const handleSidoSelect = (sido: string, display: string) => {
+    setStationQuery("");
     setPendingSido(sido);
     setPendingDisplay(display);
     setStep(2);
+  };
+
+  const handleBack = () => {
+    setStationQuery("");
+    setStep(1);
   };
 
   const handleStationSelect = (stationName: string) => {
@@ -100,6 +135,8 @@ export function RegionPicker({
   };
 
   const handleClose = () => {
+    setRegionQuery("");
+    setStationQuery("");
     setStep(1);
     onClose();
   };
@@ -107,6 +144,7 @@ export function RegionPicker({
   if (!open) return null;
 
   const sheetBg = isDark ? "rgb(18,22,34)" : "rgb(245,246,250)";
+  const searchBg = isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)";
 
   return (
     <>
@@ -124,7 +162,7 @@ export function RegionPicker({
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 16px 10px" }}>
           {step === 2 && (
             <button
-              onClick={() => setStep(1)}
+              onClick={handleBack}
               style={{ background: "none", border: "none", padding: 4, cursor: "pointer", color: t.textPrimary, display: "flex" }}
             >
               <ArrowLeft size={18} />
@@ -135,34 +173,78 @@ export function RegionPicker({
           </div>
         </div>
 
+        <div style={{ padding: "0 12px 10px" }}>
+          {step === 1 ? (
+            <div style={{
+              display: "flex", alignItems: "center", gap: 8,
+              background: searchBg, borderRadius: 10, padding: "8px 12px",
+            }}>
+              <Search size={14} style={{ color: t.textMuted, opacity: 0.6, flexShrink: 0 }} />
+              <input
+                type="text"
+                placeholder="지역 검색"
+                value={regionQuery}
+                onChange={(e) => setRegionQuery(e.target.value)}
+                style={{
+                  flex: 1, background: "none", border: "none", outline: "none",
+                  fontSize: 13, color: t.textPrimary,
+                }}
+              />
+            </div>
+          ) : (
+            <div style={{
+              display: "flex", alignItems: "center", gap: 8,
+              background: searchBg, borderRadius: 10, padding: "8px 12px",
+            }}>
+              <Search size={14} style={{ color: t.textMuted, opacity: 0.6, flexShrink: 0 }} />
+              <input
+                type="text"
+                placeholder="측정소 검색"
+                value={stationQuery}
+                onChange={(e) => setStationQuery(e.target.value)}
+                style={{
+                  flex: 1, background: "none", border: "none", outline: "none",
+                  fontSize: 13, color: t.textPrimary,
+                }}
+              />
+            </div>
+          )}
+        </div>
+
         <div style={{ overflowY: "auto", padding: "0 12px 40px", flex: 1 }}>
           {step === 1 ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              {REGIONS.map(({ sido, display }) => {
-                const isSelected = sido === currentSido;
-                return (
-                  <button
-                    key={sido}
-                    onClick={() => handleSidoSelect(sido, display)}
-                    style={{
-                      display: "flex", alignItems: "center", justifyContent: "space-between",
-                      padding: "12px 12px",
-                      background: isSelected ? t.cardBg : "transparent",
-                      border: `1px solid ${isSelected ? t.cardBorder : "transparent"}`,
-                      borderRadius: 12,
-                      color: isSelected ? t.textPrimary : t.textMuted,
-                      fontSize: 14, fontWeight: isSelected ? 600 : 400,
-                      cursor: "pointer", textAlign: "left",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <MapPin size={14} style={{ opacity: isSelected ? 1 : 0.5 }} />
-                      {display}
-                    </div>
-                    <ChevronRight size={14} style={{ opacity: 0.4 }} />
-                  </button>
-                );
-              })}
+              {filteredRegions.length === 0 ? (
+                <div style={{ textAlign: "center", color: t.textMuted, opacity: 0.5, padding: "32px 0", fontSize: 13 }}>
+                  검색 결과가 없어요
+                </div>
+              ) : (
+                filteredRegions.map(({ sido, display }) => {
+                  const isSelected = sido === currentSido;
+                  return (
+                    <button
+                      key={sido}
+                      onClick={() => handleSidoSelect(sido, display)}
+                      style={{
+                        display: "flex", alignItems: "center", justifyContent: "space-between",
+                        padding: "12px 12px",
+                        background: isSelected ? t.cardBg : "transparent",
+                        border: `1px solid ${isSelected ? t.cardBorder : "transparent"}`,
+                        borderRadius: 12,
+                        color: isSelected ? t.textPrimary : t.textMuted,
+                        fontSize: 14, fontWeight: isSelected ? 600 : 400,
+                        cursor: "pointer", textAlign: "left",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <MapPin size={14} style={{ opacity: isSelected ? 1 : 0.5 }} />
+                        {highlight(display, regionQuery.trim())}
+                      </div>
+                      <ChevronRight size={14} style={{ opacity: 0.4 }} />
+                    </button>
+                  );
+                })
+              )}
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -205,8 +287,12 @@ export function RegionPicker({
                     </div>
                   ))}
                 </>
+              ) : filteredStations.length === 0 ? (
+                <div style={{ textAlign: "center", color: t.textMuted, opacity: 0.5, padding: "32px 0", fontSize: 13 }}>
+                  검색 결과가 없어요
+                </div>
               ) : (
-                stations.map((station) => {
+                filteredStations.map((station) => {
                   const isSelected = station.stationName === currentStation;
                   const grade = calcGrade(station.pm10Value);
                   const info = GRADE_INFO[grade];
@@ -225,7 +311,7 @@ export function RegionPicker({
                         cursor: "pointer", textAlign: "left",
                       }}
                     >
-                      <span>{station.stationName}</span>
+                      <span>{highlight(station.stationName, stationQuery.trim())}</span>
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <span style={{ fontSize: 12, color: t.textMuted }}>
                           {station.pm10Value} / {station.pm25Value}
