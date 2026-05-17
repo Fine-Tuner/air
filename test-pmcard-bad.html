@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PMCard Bad Effects</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0a0f1e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      gap: 0;
+      padding: 36px 20px 60px;
+    }
+
+    h1 {
+      color: rgba(255,255,255,0.18);
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 36px;
+    }
+
+    .section {
+      width: 100%;
+      max-width: 420px;
+      margin-bottom: 48px;
+    }
+
+    .section-label {
+      color: rgba(255,255,255,0.22);
+      font-size: 10px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      padding-left: 2px;
+    }
+
+    .grade-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* ─── PMCard base ─── */
+    .pm-card {
+      flex: 1;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 20px;
+      padding: 18px 10px 16px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pm-card .grade-label {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+      margin-bottom: 4px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .pm-card .pm-type {
+      font-size: 9px;
+      color: rgba(255,255,255,0.3);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 7px;
+      font-weight: 500;
+      position: relative;
+      z-index: 2;
+    }
+
+    .pm-card .divider {
+      width: 20px;
+      height: 1px;
+      background: rgba(255,255,255,0.10);
+      margin: 0 auto 7px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .pm-card .pm-value {
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.55;
+      font-variant-numeric: tabular-nums;
+      position: relative;
+      z-index: 2;
+    }
+
+    .pm-card .pm-unit {
+      font-size: 8px;
+      color: rgba(255,255,255,0.22);
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .grade-name {
+      font-size: 9px;
+      color: rgba(255,255,255,0.2);
+      text-align: center;
+      margin-top: 6px;
+      letter-spacing: 0.5px;
+    }
+
+
+    /* ══════════════════════════════════════
+       OPTION A — WARNING BREATH
+       내부에서 radial pulse. 심박동처럼.
+    ══════════════════════════════════════ */
+
+    .breath .pulse-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* bad: 3s */
+    .breath.bad .pulse-layer {
+      background: radial-gradient(ellipse 80% 70% at 50% 110%, #F0921C33 0%, transparent 70%);
+      animation: breath-pulse 3s ease-in-out infinite;
+    }
+    /* veryBad: 2.2s */
+    .breath.veryBad .pulse-layer {
+      background: radial-gradient(ellipse 80% 70% at 50% 110%, #D0402044 0%, transparent 70%);
+      animation: breath-pulse 2.2s ease-in-out infinite;
+    }
+    /* hazardous: 1.6s */
+    .breath.hazardous .pulse-layer {
+      background: radial-gradient(ellipse 90% 80% at 50% 110%, #A0202055 0%, transparent 70%);
+      animation: breath-pulse 1.6s ease-in-out infinite;
+    }
+    /* worst: 1.1s — 거의 빠른 경고 */
+    .breath.worst .pulse-layer {
+      background: radial-gradient(ellipse 100% 90% at 50% 110%, #55555566 0%, transparent 65%);
+      animation: breath-pulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes breath-pulse {
+      0%, 100% { opacity: 0.2; transform: scale(0.92); }
+      50%       { opacity: 1;   transform: scale(1.04); }
+    }
+
+
+    /* ══════════════════════════════════════
+       OPTION B — TOXIC PARTICLES
+       입자들이 떠오름. 나쁠수록 많고 빠름.
+    ══════════════════════════════════════ */
+
+    .particles-wrap {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0;
+      animation: float-up linear infinite;
+    }
+
+    @keyframes float-up {
+      0%   { transform: translateY(0)   scale(1);    opacity: 0; }
+      15%  { opacity: 0.7; }
+      85%  { opacity: 0.4; }
+      100% { transform: translateY(-120px) scale(0.5); opacity: 0; }
+    }
+
+
+    /* ══════════════════════════════════════
+       OPTION C — DANGER VIGNETTE
+       가장자리에서 안쪽으로 컬러 침투 pulse
+    ══════════════════════════════════════ */
+
+    .vignette .vig-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .vignette.bad .vig-layer {
+      box-shadow: inset 0 0 24px 4px #F0921C44;
+      animation: vig-pulse 2.8s ease-in-out infinite;
+    }
+    .vignette.veryBad .vig-layer {
+      box-shadow: inset 0 0 28px 6px #D0402055;
+      animation: vig-pulse 2.0s ease-in-out infinite;
+    }
+    .vignette.hazardous .vig-layer {
+      box-shadow: inset 0 0 32px 8px #A0202066;
+      animation: vig-pulse 1.4s ease-in-out infinite;
+    }
+    .vignette.worst .vig-layer {
+      box-shadow: inset 0 0 36px 10px #55555577;
+      animation: vig-pulse 1.0s ease-in-out infinite;
+    }
+
+    @keyframes vig-pulse {
+      0%, 100% { opacity: 0.25; }
+      50%       { opacity: 1; }
+    }
+
+    /* ══════════════════════════════════════
+       비교용 — REFERENCE: GOOD (border glow)
+    ══════════════════════════════════════ */
+
+    @property --pm-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+    @keyframes pm-border-rotate {
+      to { --pm-angle: 360deg; }
+    }
+    .pm-card.glow-ref {
+      border: none;
+    }
+    .pm-card.glow-ref::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      padding: 1px;
+      background: conic-gradient(
+        from var(--pm-angle),
+        transparent 0deg,
+        transparent 200deg,
+        var(--glow-color) 240deg,
+        var(--glow-color) 260deg,
+        transparent 300deg,
+        transparent 360deg
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: pm-border-rotate 3s linear infinite;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<h1>PMCard Bad Effects — 시안</h1>
+
+<!-- ───────────────────────────
+  비교 기준: 좋음/최고 (border glow)
+─────────────────────────────── -->
+<div class="section">
+  <div class="section-label">Reference — 좋음·최고 (border glow)</div>
+  <div class="grade-row">
+    <div>
+      <div class="pm-card glow-ref" style="--glow-color:#6688CC;">
+        <div class="grade-label" style="color:#6688CC;">최고</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#6688CC;">8</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">best</div>
+    </div>
+    <div>
+      <div class="pm-card glow-ref" style="--glow-color:#3B7BC8;">
+        <div class="grade-label" style="color:#3B7BC8;">좋음</div>
+        <div class="pm-type">PM2.5</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#3B7BC8;">7</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">good</div>
+    </div>
+    <div>
+      <div class="pm-card" style="border:1px solid rgba(255,255,255,0.08);">
+        <div class="grade-label" style="color:#28A0C0;">양호</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#28A0C0;">30</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">fair (no effect)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────────
+  A — WARNING BREATH
+─────────────────────────────── -->
+<div class="section">
+  <div class="section-label">A — Warning Breath · 심박동 pulse</div>
+  <div class="grade-row">
+    <div>
+      <div class="pm-card breath bad">
+        <div class="pulse-layer"></div>
+        <div class="grade-label" style="color:#F0921C;">나쁨</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#F0921C;">68</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">bad · 3s</div>
+    </div>
+    <div>
+      <div class="pm-card breath veryBad">
+        <div class="pulse-layer"></div>
+        <div class="grade-label" style="color:#D04020;">상당히<br>나쁨</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#D04020;">88</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">veryBad · 2.2s</div>
+    </div>
+    <div>
+      <div class="pm-card breath hazardous">
+        <div class="pulse-layer"></div>
+        <div class="grade-label" style="color:#A02020;">매우<br>나쁨</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#A02020;">120</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">hazardous · 1.6s</div>
+    </div>
+    <div>
+      <div class="pm-card breath worst">
+        <div class="pulse-layer"></div>
+        <div class="grade-label" style="color:#888;">최악</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#888;">200</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">worst · 1.1s</div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────────
+  B — TOXIC PARTICLES
+─────────────────────────────── -->
+<div class="section">
+  <div class="section-label">B — Toxic Particles · 미세먼지 입자</div>
+  <div class="grade-row">
+
+    <!-- bad: 4 particles -->
+    <div>
+      <div class="pm-card" id="p-bad">
+        <div class="particles-wrap" id="pw-bad"></div>
+        <div class="grade-label" style="color:#F0921C;">나쁨</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#F0921C;">68</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">bad · 4개</div>
+    </div>
+
+    <!-- veryBad: 7 particles -->
+    <div>
+      <div class="pm-card" id="p-vb">
+        <div class="particles-wrap" id="pw-vb"></div>
+        <div class="grade-label" style="color:#D04020;">상당히<br>나쁨</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#D04020;">88</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">veryBad · 7개</div>
+    </div>
+
+    <!-- hazardous: 11 particles -->
+    <div>
+      <div class="pm-card" id="p-haz">
+        <div class="particles-wrap" id="pw-haz"></div>
+        <div class="grade-label" style="color:#A02020;">매우<br>나쁨</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#A02020;">120</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">hazardous · 11개</div>
+    </div>
+
+    <!-- worst: 16 particles -->
+    <div>
+      <div class="pm-card" id="p-worst">
+        <div class="particles-wrap" id="pw-worst"></div>
+        <div class="grade-label" style="color:#888;">최악</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#888;">200</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">worst · 16개</div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────────
+  C — DANGER VIGNETTE
+─────────────────────────────── -->
+<div class="section">
+  <div class="section-label">C — Danger Vignette · 가장자리 잠식</div>
+  <div class="grade-row">
+    <div>
+      <div class="pm-card vignette bad">
+        <div class="vig-layer"></div>
+        <div class="grade-label" style="color:#F0921C;">나쁨</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#F0921C;">68</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">bad · 2.8s</div>
+    </div>
+    <div>
+      <div class="pm-card vignette veryBad">
+        <div class="vig-layer"></div>
+        <div class="grade-label" style="color:#D04020;">상당히<br>나쁨</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#D04020;">88</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">veryBad · 2.0s</div>
+    </div>
+    <div>
+      <div class="pm-card vignette hazardous">
+        <div class="vig-layer"></div>
+        <div class="grade-label" style="color:#A02020;">매우<br>나쁨</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#A02020;">120</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">hazardous · 1.4s</div>
+    </div>
+    <div>
+      <div class="pm-card vignette worst">
+        <div class="vig-layer"></div>
+        <div class="grade-label" style="color:#888;">최악</div>
+        <div class="pm-type">PM10</div>
+        <div class="divider"></div>
+        <div class="pm-value" style="color:#888;">200</div>
+        <div class="pm-unit">μg/m³</div>
+      </div>
+      <div class="grade-name">worst · 1.0s</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ── OPTION B: Particle generator ── */
+  const configs = [
+    { id: 'pw-bad',   color: '#F0921C', count:  4, speed: 4.5, size: [2,4] },
+    { id: 'pw-vb',    color: '#D04020', count:  7, speed: 3.5, size: [2,4] },
+    { id: 'pw-haz',   color: '#A02020', count: 11, speed: 2.8, size: [1,4] },
+    { id: 'pw-worst', color: '#888888', count: 16, speed: 2.2, size: [1,3] },
+  ];
+
+  configs.forEach(({ id, color, count, speed, size }) => {
+    const wrap = document.getElementById(id);
+    const card = wrap.parentElement;
+    const W = card.offsetWidth  || 90;
+    const H = card.offsetHeight || 140;
+
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'particle';
+      const sz = size[0] + Math.random() * (size[1] - size[0]);
+      const x  = 8 + Math.random() * (W - 16);
+      const startY = H * 0.1 + Math.random() * H * 0.8;
+      const dur  = speed * (0.7 + Math.random() * 0.6);
+      const del  = -Math.random() * dur;
+
+      el.style.cssText = `
+        width: ${sz}px;
+        height: ${sz}px;
+        left: ${x}px;
+        top: ${startY}px;
+        background: ${color};
+        animation-duration: ${dur}s;
+        animation-delay: ${del}s;
+        opacity: 0;
+        filter: blur(${sz > 3 ? 0.5 : 0}px);
+      `;
+      wrap.appendChild(el);
+    }
+  });
+</script>
+</body>
+</html>

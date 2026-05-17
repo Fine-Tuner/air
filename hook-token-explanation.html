@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PostToolUse 훅 토큰 비용 설명</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      padding: 40px 24px;
+      line-height: 1.6;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+    h1 { font-size: 22px; font-weight: 700; margin-bottom: 28px; color: #f8fafc; }
+    h2 { font-size: 15px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+    .section { margin-bottom: 32px; }
+    .code-block {
+      background: #1e2130;
+      border: 1px solid #2d3248;
+      border-radius: 10px;
+      padding: 18px 20px;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      color: #a5b4fc;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .code-block .comment { color: #4b5563; }
+    .code-block .keyword { color: #f472b6; }
+    .code-block .zero { color: #34d399; font-weight: 700; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 14px;
+    }
+    th {
+      background: #1e2130;
+      color: #94a3b8;
+      font-weight: 600;
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 13px;
+    }
+    td {
+      padding: 11px 16px;
+      border-top: 1px solid #1e2130;
+      background: #13151f;
+    }
+    tr:last-child td { border-bottom: none; }
+    .token-value { font-family: monospace; color: #a5b4fc; }
+    .token-total { color: #34d399; font-weight: 700; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-green { background: #064e3b; color: #34d399; }
+    .badge-blue  { background: #1e3a5f; color: #60a5fa; }
+    .callout {
+      background: #13151f;
+      border: 1px solid #2d3248;
+      border-left: 3px solid #6366f1;
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+    .callout strong { color: #f8fafc; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .summary-card {
+      background: #13151f;
+      border: 1px solid #2d3248;
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .summary-card .label { font-size: 12px; color: #64748b; margin-bottom: 6px; }
+    .summary-card .value { font-size: 20px; font-weight: 700; }
+    .value-zero { color: #34d399; }
+    .value-some { color: #a5b4fc; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>PostToolUse 훅 — 토큰 비용 분석</h1>
+
+    <!-- 섹션 1 -->
+    <div class="section">
+      <h2>훅이 Write마다 실행되는 건 맞지만</h2>
+      <div class="code-block"><span class="keyword">Write</span> 발생
+  ↓
+Python 스크립트 실행 (~10ms CPU)
+  ↓
+src/{hooks|components|utils}/*.ts(x) 인지 확인
+  ↓ <span class="comment">아니면 (CLAUDE.md 수정, package.json 등)</span>
+sys.exit(0) — 출력 없음 → 토큰 <span class="zero">0</span></div>
+      <br />
+      <div class="callout">
+        <strong>출력이 없으면 Claude 컨텍스트에 아무것도 주입되지 않습니다.</strong><br />
+        훅이 침묵하면 API 비용은 발생하지 않습니다.
+      </div>
+    </div>
+
+    <!-- 섹션 2 -->
+    <div class="section">
+      <h2>토큰이 실제로 쓰이는 경우</h2>
+      <p style="font-size: 14px; color: #94a3b8; margin-bottom: 14px;">
+        <code style="background:#1e2130;padding:2px 6px;border-radius:4px;font-size:13px;">additionalContext</code>가 출력될 때만, 즉 <strong style="color:#f8fafc;">진짜 새 파일이 생성될 때만</strong>
+      </p>
+      <table>
+        <thead>
+          <tr><th>항목</th><th>토큰</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>additionalContext 메시지</td>
+            <td class="token-value">~30 tokens</td>
+          </tr>
+          <tr>
+            <td>Claude가 CLAUDE.md 읽기</td>
+            <td class="token-value">~600 tokens</td>
+          </tr>
+          <tr>
+            <td>Claude가 테이블 한 줄 추가</td>
+            <td class="token-value">~200 tokens</td>
+          </tr>
+          <tr>
+            <td><strong>합계</strong></td>
+            <td class="token-total">~830 tokens</td>
+          </tr>
+        </tbody>
+      </table>
+      <br />
+      <div class="callout">
+        이건 매 Write마다가 아니라 <strong>새 파일을 만들 때 한 번</strong>만 발생합니다.<br />
+        그리고 그 순간에 CLAUDE.md를 수동으로 업데이트하는 비용과 동일합니다.
+      </div>
+    </div>
+
+    <!-- 섹션 3 -->
+    <div class="section">
+      <h2>결론 — 비용 구조</h2>
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="label">일반 Write (기존 파일 수정)</div>
+          <div class="value value-zero">토큰 0</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">새 파일 생성 (1회, 의도된 동작)</div>
+          <div class="value value-some">~830 tokens</div>
+        </div>
+      </div>
+      <br />
+      <div class="callout">
+        오히려 훅이 없으면 나중에 <strong>"CLAUDE.md 업데이트해줘"</strong>라고 따로 요청할 때 그 비용이 더 큽니다.
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Grade-Colored Chart Prototype</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #080c18;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+      gap: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+      color: #fff;
+    }
+
+    .proto-badge {
+      font-size: 9px;
+      color: rgba(255,255,255,0.22);
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    /* ── Card ─────────────────────────────────────── */
+    .card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 18px 16px 14px;
+    }
+
+    /* ── Header ───────────────────────────────────── */
+    .hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .hdr-title {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      color: rgba(255,255,255,0.36);
+      font-weight: 600;
+    }
+    .toggle { display: flex; gap: 4px; }
+    .tbtn {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      letter-spacing: 0.4px;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Chart layout ─────────────────────────────── */
+    .chart-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .y-ax {
+      width: 24px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-bottom: 2px;
+    }
+    .y-tk {
+      font-size: 8px;
+      color: rgba(255,255,255,0.2);
+      text-align: right;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Chart body: SVG + HTML dots overlay ─────── */
+    .cbody {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+    }
+    .cbody svg {
+      display: block;
+      width: 100%;
+      overflow: visible;
+    }
+
+    /* HTML dots (overlay, always circular) */
+    .dot-wrap {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      pointer-events: none;
+    }
+    .dot {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid rgba(8,12,24,0.85);
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.15s cubic-bezier(.34,1.56,.64,1), box-shadow 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      z-index: 5;
+    }
+    .dot::before {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.12;
+      transition: opacity 0.15s, inset 0.15s;
+    }
+    .dot:hover, .dot.active {
+      transform: translate(-50%, -50%) scale(1.7);
+      z-index: 10;
+    }
+    .dot:hover::before, .dot.active::before {
+      opacity: 0.22;
+      inset: -8px;
+    }
+
+    /* ── Tooltip ──────────────────────────────────── */
+    #tip {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s, top 0.1s, left 0.1s;
+      transform: translate(-50%, calc(-100% - 16px));
+      z-index: 30;
+      min-width: 90px;
+    }
+    #tip.on { opacity: 1; }
+    .tip-box {
+      background: rgba(6,10,22,0.97);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 11px;
+      padding: 8px 12px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+      position: relative;
+    }
+    .tip-box::after {
+      content: '';
+      position: absolute;
+      left: 50%; bottom: -5px;
+      transform: translateX(-50%) rotate(45deg);
+      width: 8px; height: 8px;
+      background: rgba(6,10,22,0.97);
+      border-right: 1px solid rgba(255,255,255,0.1);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .tip-time { font-size: 9px; color: rgba(255,255,255,0.38); margin-bottom: 4px; }
+    .tip-val  { font-size: 18px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .tip-unit { font-size: 9px; color: rgba(255,255,255,0.38); margin-left: 1px; }
+    .tip-lbl  { font-size: 10px; font-weight: 600; margin-top: 4px; }
+    .tip-dot  {
+      display: inline-block; width: 6px; height: 6px;
+      border-radius: 50%; margin-right: 3px; vertical-align: middle;
+    }
+
+    /* ── Grade labels ─────────────────────────────── */
+    .glbls {
+      position: absolute;
+      right: -48px; top: 0;
+      width: 46px;
+    }
+    .g-lbl {
+      position: absolute;
+      font-size: 7.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      transform: translateY(-50%);
+    }
+
+    .spacer { width: 46px; flex-shrink: 0; }
+
+    /* ── X axis ───────────────────────────────────── */
+    .x-ax {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      padding-left: 32px;
+      padding-right: 46px;
+    }
+    .x-tk { font-size: 8px; color: rgba(255,255,255,0.2); }
+
+    /* ── Grade legend ─────────────────────────────── */
+    .legend {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+    }
+    .leg-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 9px;
+      color: rgba(255,255,255,0.5);
+    }
+    .leg-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="proto-badge">Prototype · Grade-Colored Vertices</div>
+
+<div class="card">
+  <div class="hdr">
+    <div class="hdr-title">오늘 24시간 추이</div>
+    <div class="toggle">
+      <button class="tbtn" id="b10" onclick="setMode('pm10')">PM10</button>
+      <button class="tbtn" id="b25" onclick="setMode('pm25')">PM2.5</button>
+    </div>
+  </div>
+
+  <div class="chart-row">
+    <div class="y-ax" id="yax"></div>
+    <div class="cbody" id="cbody">
+      <!-- SVG + dot overlay injected by JS -->
+    </div>
+    <div class="spacer"></div>
+  </div>
+
+  <div class="x-ax">
+    <span class="x-tk">06시</span>
+    <span class="x-tk">12시</span>
+    <span class="x-tk">18시</span>
+    <span class="x-tk">24시</span>
+  </div>
+</div>
+
+<!-- Grade legend -->
+<div class="legend" id="legend"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   DATA & CONFIG
+═══════════════════════════════════════════════════════ */
+const VW = 300, VH = 180;
+const START_H = 6, END_H = 24;
+
+const G = {
+  best:      { label: '최고',        color: '#6688CC', rgb: '102,136,204' },
+  good:      { label: '좋음',        color: '#3B7BC8', rgb: '59,123,200'  },
+  fair:      { label: '양호',        color: '#28A0C0', rgb: '40,160,192'  },
+  moderate:  { label: '보통',        color: '#4A8C2A', rgb: '74,140,42'   },
+  bad:       { label: '나쁨',        color: '#F0921C', rgb: '240,146,28'  },
+  veryBad:   { label: '상당히 나쁨', color: '#D04020', rgb: '208,64,32'   },
+  hazardous: { label: '매우 나쁨',   color: '#A02020', rgb: '160,32,32'   },
+};
+
+const CFGS = {
+  pm10: {
+    accent: '#f5943a',
+    max: 150,
+    grade: v => v<=10?'best':v<=22?'good':v<=35?'fair':v<=45?'moderate':v<=75?'bad':v<=100?'veryBad':'hazardous',
+    lines: [
+      {v:100,k:'veryBad', l:'상당나쁨'},
+      {v:75, k:'bad',     l:'나쁨'   },
+      {v:45, k:'moderate',l:'보통'   },
+      {v:35, k:'fair',    l:'양호'   },
+      {v:22, k:'good',    l:'좋음'   },
+      {v:10, k:'best',    l:'최고'   },
+    ],
+    ticks: ['150','100','50','0'],
+    pts: [
+      {h:'06시',v:15},{h:'09시',v:42},{h:'12시',v:84},
+      {h:'15시',v:63},{h:'18시',v:32},{h:'21시',v:19},{h:'24시',v:11},
+    ],
+  },
+  pm25: {
+    accent: '#f06070',
+    max: 75,
+    grade: v => v<=5?'best':v<=9?'good':v<=12?'fair':v<=15?'moderate':v<=37?'bad':v<=50?'veryBad':'hazardous',
+    lines: [
+      {v:50,k:'veryBad', l:'상당나쁨'},
+      {v:37,k:'bad',     l:'나쁨'   },
+      {v:15,k:'moderate',l:'보통'   },
+      {v:9, k:'good',    l:'좋음'   },
+    ],
+    ticks: ['75','50','15','0'],
+    pts: [
+      {h:'06시',v:8 },{h:'09시',v:14},{h:'12시',v:43},
+      {h:'15시',v:34},{h:'18시',v:12},{h:'21시',v:7 },{h:'24시',v:4 },
+    ],
+  },
+};
+
+/* ═══════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════ */
+let mode = 'pm10';
+let touchTimer = null;
+
+/* ═══════════════════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════════════════ */
+function toY(v, max) {
+  return VH - Math.round(Math.min(v, max) / max * VH);
+}
+function pct(n) { return (n * 100).toFixed(3) + '%'; }
+
+/* ═══════════════════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════════════════ */
+function render() {
+  const cfg = CFGS[mode];
+  const { accent, max, grade, lines, ticks, pts } = cfg;
+
+  /* Enrich points */
+  const ep = pts.map((d, i) => {
+    const gk = grade(d.v);
+    const g = G[gk];
+    return {
+      h: d.h, v: d.v, gk,
+      color: g.color, rgb: g.rgb, label: g.label,
+      x: Math.round(i / (pts.length - 1) * VW),
+      y: toY(d.v, max),
+    };
+  });
+
+  /* Y-axis */
+  const yEl = document.getElementById('yax');
+  yEl.style.height = VH + 'px';
+  yEl.innerHTML = ticks.map(t => `<div class="y-tk">${t}</div>`).join('');
+
+  /* ── Build SVG ───────────────────────────────────── */
+  // defs
+  let defs = '';
+  defs += `<linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="${accent}" stop-opacity=".15"/>
+    <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+  </linearGradient>`;
+  ep.forEach((p, i) => {
+    if (i >= ep.length - 1) return;
+    const q = ep[i + 1];
+    defs += `<linearGradient id="sg${i}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${p.color}"/>
+      <stop offset="100%" stop-color="${q.color}"/>
+    </linearGradient>`;
+  });
+
+  let s = `<defs>${defs}</defs>`;
+
+  // Grade zone bands
+  lines.forEach(({ v, k }, i) => {
+    const yBot = toY(v, max);
+    const yTop = i === 0 ? 0 : toY(lines[i - 1].v, max);
+    if (yTop < yBot)
+      s += `<rect x="0" y="${yTop}" width="${VW}" height="${yBot - yTop}" fill="rgba(${G[k].rgb},.042)"/>`;
+  });
+  const yLast = toY(lines.at(-1).v, max);
+  s += `<rect x="0" y="${yLast}" width="${VW}" height="${VH - yLast}" fill="rgba(${G.best.rgb},.032)"/>`;
+
+  // Threshold lines
+  lines.forEach(({ v, k }) => {
+    const y = toY(v, max);
+    s += `<line x1="0" y1="${y}" x2="${VW}" y2="${y}" stroke="rgba(${G[k].rgb},.22)" stroke-width="1" stroke-dasharray="4,3"/>`;
+  });
+
+  // Area fill
+  const pStr = ep.map(p => `${p.x},${p.y}`).join(' L');
+  s += `<path d="M${pStr} L${ep.at(-1).x},${VH} L${ep[0].x},${VH} Z" fill="url(#ag)"/>`;
+
+  // Gradient line segments
+  ep.forEach((p, i) => {
+    if (i >= ep.length - 1) return;
+    const q = ep[i + 1];
+    s += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"
+      stroke="url(#sg${i})" stroke-width="2.5" stroke-linecap="round"/>`;
+  });
+
+  // Current time marker
+  const nowH = new Date().getHours() + new Date().getMinutes() / 60;
+  if (nowH >= START_H && nowH <= END_H) {
+    const nx = Math.round((nowH - START_H) / (END_H - START_H) * VW);
+    s += `<line x1="${nx}" y1="0" x2="${nx}" y2="${VH}"
+      stroke="rgba(255,255,255,.28)" stroke-width="1" stroke-dasharray="3,3"/>`;
+    s += `<polygon points="${nx - 4},0 ${nx + 4},0 ${nx},7"
+      fill="rgba(255,255,255,.42)"/>`;
+  }
+
+  /* ── Inject SVG ──────────────────────────────────── */
+  const cbody = document.getElementById('cbody');
+  cbody.innerHTML = '';
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.id = 'csvg';
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', VH);
+  svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.style.display = 'block';
+  svg.style.overflow = 'visible';
+  svg.innerHTML = s;
+  cbody.appendChild(svg);
+
+  /* ── HTML dot overlay (always perfect circles) ───── */
+  const dotWrap = document.createElement('div');
+  dotWrap.className = 'dot-wrap';
+  dotWrap.style.height = VH + 'px';
+
+  ep.forEach((p, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    dot.dataset.i = i;
+    dot.style.left = pct(p.x / VW);
+    dot.style.top = p.y + 'px';
+    dot.style.background = p.color;
+    dot.style.color = p.color;       // used by ::before currentColor
+    dot.style.boxShadow = `0 0 0 0 rgba(${p.rgb},0)`;
+    dotWrap.appendChild(dot);
+  });
+  cbody.appendChild(dotWrap);
+
+  /* ── Grade labels ────────────────────────────────── */
+  const glbls = document.createElement('div');
+  glbls.className = 'glbls';
+  glbls.style.height = VH + 'px';
+  glbls.innerHTML = lines.map(({ v, k, l }) => {
+    const y = toY(v, max);
+    return `<div class="g-lbl" style="top:${pct(y/VH)};color:rgba(${G[k].rgb},.6)">${l}</div>`;
+  }).join('');
+  cbody.appendChild(glbls);
+
+  /* ── Tooltip ─────────────────────────────────────── */
+  const tip = document.createElement('div');
+  tip.id = 'tip';
+  tip.innerHTML = `<div class="tip-box">
+    <div class="tip-time" id="ttime"></div>
+    <div><span class="tip-val" id="tval"></span><span class="tip-unit"> μg/m³</span></div>
+    <div class="tip-lbl" id="tlbl"><span class="tip-dot" id="tdot"></span><span id="tlbl-text"></span></div>
+  </div>`;
+  cbody.appendChild(tip);
+
+  /* ── Toggle button styles ────────────────────────── */
+  ['pm10', 'pm25'].forEach(m => {
+    const btn = document.getElementById(m === 'pm10' ? 'b10' : 'b25');
+    const c = m === 'pm10' ? '#f5943a' : '#f06070';
+    btn.style.background = mode === m ? c : 'transparent';
+    btn.style.color = mode === m ? '#fff' : c;
+    btn.style.borderColor = mode === m ? c : c + '55';
+  });
+
+  /* ── Attach dot interactions ─────────────────────── */
+  dotWrap.querySelectorAll('.dot').forEach(dot => {
+    const i = +dot.dataset.i;
+    const p = ep[i];
+
+    function show() {
+      // Clear other active dots
+      dotWrap.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
+      dot.classList.add('active');
+
+      // Position tooltip
+      const tipEl = document.getElementById('tip');
+      tipEl.style.left = pct(p.x / VW);
+      tipEl.style.top = p.y + 'px';
+
+      document.getElementById('ttime').textContent = p.h;
+      const valEl = document.getElementById('tval');
+      valEl.textContent = p.v;
+      valEl.style.color = p.color;
+      document.getElementById('tdot').style.background = p.color;
+      document.getElementById('tlbl-text').textContent = p.label;
+      document.getElementById('tlbl-text').style.color = p.color;
+
+      tipEl.classList.add('on');
+    }
+
+    function hide() {
+      dot.classList.remove('active');
+      document.getElementById('tip').classList.remove('on');
+    }
+
+    // Mouse
+    dot.addEventListener('mouseenter', show);
+    dot.addEventListener('mouseleave', hide);
+
+    // Touch
+    dot.addEventListener('touchstart', e => {
+      e.preventDefault();
+      show();
+      clearTimeout(touchTimer);
+      touchTimer = setTimeout(hide, 2000);
+    }, { passive: false });
+  });
+}
+
+/* ═══════════════════════════════════════════════════════
+   LEGEND
+═══════════════════════════════════════════════════════ */
+function renderLegend() {
+  document.getElementById('legend').innerHTML =
+    Object.entries(G).map(([k, g]) =>
+      `<div class="leg-item">
+        <div class="leg-dot" style="background:${g.color}"></div>
+        ${g.label}
+      </div>`
+    ).join('');
+}
+
+/* ═══════════════════════════════════════════════════════
+   PUBLIC
+═══════════════════════════════════════════════════════ */
+function setMode(m) {
+  mode = m;
+  render();
+}
+
+renderLegend();
+render();
+</script>
+</body>
+</html>

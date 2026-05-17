@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fill 색상 방식 비교</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#070b19; color:#fff; font-family:-apple-system,BlinkMacSystemFont,sans-serif; padding:20px; max-width:400px; }
+h1 { font-size:11px; color:rgba(255,255,255,0.28); margin-bottom:22px; letter-spacing:.8px; text-transform:uppercase; }
+.section { margin-bottom:30px; }
+.tag { display:inline-block; font-size:9px; letter-spacing:1.2px; text-transform:uppercase; color:rgba(255,255,255,0.38); background:rgba(255,255,255,0.07); border-radius:5px; padding:3px 8px; margin-bottom:7px; }
+.desc { font-size:11px; color:rgba(255,255,255,0.22); margin-bottom:11px; line-height:1.6; }
+.card { background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:14px; display:flex; gap:8px; align-items:flex-start; }
+.yaxis { display:flex; flex-direction:column; justify-content:space-between; width:22px; flex-shrink:0; height:180px; padding-bottom:2px; }
+.ytick { font-size:8px; color:rgba(255,255,255,0.2); text-align:right; line-height:1; font-variant-numeric:tabular-nums; }
+.chart { flex:1; min-width:0; position:relative; }
+.xaxis { display:flex; justify-content:space-between; margin-top:6px; padding-left:30px; padding-right:6px; }
+.xlbl { font-size:8px; color:rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+<h1>Fill 색상 방식 비교</h1>
+<div id="root"></div>
+
+<script>
+const W = 300, H = 180, MAX = 150;
+
+// 6시~24시 PM10 샘플 (19포인트, 다양한 등급 커버)
+const VALS = [12, 18, 28, 45, 65, 80, 90, 85, 70, 55, 40, 32, 25, 20, 18, 15, 12, 10, 8];
+
+const GC = {
+  best:      { c: "#6688CC", r: "102,136,204" },
+  good:      { c: "#3B7BC8", r: "59,123,200"  },
+  fair:      { c: "#28A0C0", r: "40,160,192"  },
+  moderate:  { c: "#4A8C2A", r: "74,140,42"   },
+  bad:       { c: "#F0921C", r: "240,146,28"  },
+  veryBad:   { c: "#D04020", r: "208,64,32"   },
+  hazardous: { c: "#A02020", r: "160,32,32"   },
+};
+
+const THRESH = [
+  { v: 100, k: "veryBad"  },
+  { v: 75,  k: "bad"      },
+  { v: 45,  k: "moderate" },
+  { v: 35,  k: "fair"     },
+  { v: 22,  k: "good"     },
+  { v: 10,  k: "best"     },
+];
+
+function grade(v) {
+  if (v < 10)  return 'best';
+  if (v < 22)  return 'good';
+  if (v < 35)  return 'fair';
+  if (v < 45)  return 'moderate';
+  if (v < 75)  return 'bad';
+  if (v < 100) return 'veryBad';
+  return 'hazardous';
+}
+
+function toY(v) { return H - Math.round(Math.min(v, MAX) / MAX * H); }
+
+const pts = VALS.map((val, i) => {
+  const k = grade(val);
+  return { x: Math.round(i / (VALS.length - 1) * W), y: toY(val), val, k, c: GC[k].c, r: GC[k].r };
+});
+
+const linePts = pts.map(p => `${p.x},${p.y}`).join(' L ');
+const fillPath = `M ${linePts} L ${pts.at(-1).x},${H} L ${pts[0].x},${H} Z`;
+
+// 배경 밴드 + 기준선
+function bg() {
+  return THRESH.map(({ v, k }, i) => {
+    const yB = toY(v), yT = i === 0 ? 0 : toY(THRESH[i - 1].v);
+    if (yT >= yB) return '';
+    return `<rect x="0" y="${yT}" width="${W}" height="${yB - yT}" fill="rgba(${GC[k].r},0.045)"/>` +
+           `<line x1="0" y1="${yB}" x2="${W}" y2="${yB}" stroke="rgba(${GC[k].r},0.18)" stroke-width="1" stroke-dasharray="4,3"/>`;
+  }).join('');
+}
+
+// 선 gradient defs
+function lineDefs(id) {
+  return pts.map((p, i) => {
+    if (i >= pts.length - 1) return '';
+    const q = pts[i + 1];
+    return `<linearGradient id="${id}-l${i}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="${p.c}"/>
+  <stop offset="100%" stop-color="${q.c}"/>
+</linearGradient>`;
+  }).join('');
+}
+
+// 선 요소
+function lineElems(id) {
+  return pts.map((p, i) => {
+    if (i >= pts.length - 1) return '';
+    const q = pts[i + 1];
+    return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="url(#${id}-l${i})" stroke-width="2.5" stroke-linecap="round"/>`;
+  }).join('');
+}
+
+// ─── 현재 방식 ────────────────────────────────────────────────────
+// PM10 오렌지 고정색 (변경 전 기준)
+function svgCurrent() {
+  const id = 'c0', lc = '#f5943a';
+  return `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;overflow:visible">
+<defs>
+<linearGradient id="${id}-fill" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="${lc}" stop-opacity="0.22"/>
+  <stop offset="100%" stop-color="${lc}" stop-opacity="0"/>
+</linearGradient>
+${lineDefs(id)}
+</defs>
+${bg()}
+<path d="${fillPath}" fill="url(#${id}-fill)"/>
+${lineElems(id)}
+</svg>`;
+}
+
+// ─── 방식 A ───────────────────────────────────────────────────────
+// 세그먼트별 등급색 트라페조이드
+// 각 선분 아래에 해당 구간의 등급색으로 채워진 영역 생성
+// → 선과 fill 색상이 완벽히 일치
+function svgA() {
+  const id = 'aA';
+
+  const fDefs = pts.map((p, i) => {
+    if (i >= pts.length - 1) return '';
+    const q = pts[i + 1];
+    return `<linearGradient id="${id}-f${i}" x1="${p.x}" y1="0" x2="${q.x}" y2="0" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="${p.c}"/>
+  <stop offset="100%" stop-color="${q.c}"/>
+</linearGradient>`;
+  }).join('');
+
+  const fills = pts.map((p, i) => {
+    if (i >= pts.length - 1) return '';
+    const q = pts[i + 1];
+    return `<polygon points="${p.x},${p.y} ${q.x},${q.y} ${q.x},${H} ${p.x},${H}" fill="url(#${id}-f${i})" fill-opacity="0.22" mask="url(#${id}-mask)"/>`;
+  }).join('');
+
+  return `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;overflow:visible">
+<defs>
+${fDefs}
+${lineDefs(id)}
+<linearGradient id="${id}-mg" x1="0" y1="0" x2="0" y2="${H}" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="white" stop-opacity="1"/>
+  <stop offset="60%" stop-color="white" stop-opacity="0.4"/>
+  <stop offset="100%" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<mask id="${id}-mask">
+  <rect x="0" y="0" width="${W}" height="${H}" fill="url(#${id}-mg)"/>
+</mask>
+</defs>
+${bg()}
+${fills}
+${lineElems(id)}
+</svg>`;
+}
+
+// ─── 방식 B ───────────────────────────────────────────────────────
+// 단일 패스 + 수평 다색 그라데이션 (X축 기준 색상 흐름)
+// 각 데이터 포인트의 x 위치에 등급색 stop 배치
+function svgB() {
+  const id = 'aB';
+  const hStops = pts.map(p =>
+    `<stop offset="${(p.x / W * 100).toFixed(1)}%" stop-color="${p.c}"/>`
+  ).join('');
+
+  return `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;overflow:visible">
+<defs>
+<linearGradient id="${id}-hg" x1="0" y1="0" x2="${W}" y2="0" gradientUnits="userSpaceOnUse">
+  ${hStops}
+</linearGradient>
+<linearGradient id="${id}-mg" x1="0" y1="0" x2="0" y2="${H}" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="white" stop-opacity="1"/>
+  <stop offset="60%" stop-color="white" stop-opacity="0.4"/>
+  <stop offset="100%" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<mask id="${id}-mask">
+  <rect x="0" y="0" width="${W}" height="${H}" fill="url(#${id}-mg)"/>
+</mask>
+${lineDefs(id)}
+</defs>
+${bg()}
+<path d="${fillPath}" fill="url(#${id}-hg)" fill-opacity="0.22" mask="url(#${id}-mask)"/>
+${lineElems(id)}
+</svg>`;
+}
+
+// ─── 방식 C ───────────────────────────────────────────────────────
+// 수직 등급 그라데이션 (Y 높이 = 값 = 등급)
+// 차트 하단(값=0)은 best색, 상단(값 높을수록)은 bad/veryBad색
+// → fill 색상이 "그 높이의 공기질 등급"을 의미
+function svgC() {
+  const id = 'aC';
+  const thStops = THRESH.map(({ v, k }) => {
+    const y = toY(v);
+    return `<stop offset="${(y / H * 100).toFixed(1)}%" stop-color="${GC[k].c}"/>`;
+  }).join('');
+
+  return `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;overflow:visible">
+<defs>
+<linearGradient id="${id}-vg" x1="0" y1="0" x2="0" y2="${H}" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="${GC.hazardous.c}"/>
+  ${thStops}
+  <stop offset="100%" stop-color="${GC.best.c}"/>
+</linearGradient>
+<linearGradient id="${id}-mg" x1="0" y1="0" x2="0" y2="${H}" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="white" stop-opacity="1"/>
+  <stop offset="60%" stop-color="white" stop-opacity="0.4"/>
+  <stop offset="100%" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<mask id="${id}-mask">
+  <rect x="0" y="0" width="${W}" height="${H}" fill="url(#${id}-mg)"/>
+</mask>
+${lineDefs(id)}
+</defs>
+${bg()}
+<path d="${fillPath}" fill="url(#${id}-vg)" fill-opacity="0.30" mask="url(#${id}-mask)"/>
+${lineElems(id)}
+</svg>`;
+}
+
+// ─── 렌더링 ───────────────────────────────────────────────────────
+function render(tag, desc, svgFn) {
+  return `<div class="section">
+<div class="tag">${tag}</div>
+<div class="desc">${desc}</div>
+<div class="card">
+  <div class="yaxis">
+    <div class="ytick">150</div>
+    <div class="ytick">100</div>
+    <div class="ytick">50</div>
+    <div class="ytick">0</div>
+  </div>
+  <div class="chart">${svgFn()}</div>
+</div>
+<div class="xaxis">
+  <span class="xlbl">06시</span>
+  <span class="xlbl">12시</span>
+  <span class="xlbl">18시</span>
+  <span class="xlbl">24시</span>
+</div>
+</div>`;
+}
+
+document.getElementById('root').innerHTML =
+  render('현재', 'PM10 고정 오렌지색 — 등급과 무관하게 항상 같은 fill', svgCurrent) +
+  render('방식 A', '세그먼트 등급색 Fill — 각 선분 아래 fill이 선 색과 완벽히 일치, 구간별로 색이 끊어짐', svgA) +
+  render('방식 B', '수평 다색 그라데이션 — 한 패스, 좌→우로 등급색이 부드럽게 흐름', svgB) +
+  render('방식 C', '수직 등급 그라데이션 — 높이(값 수준)로 색 결정. 하단=best, 상단=bad', svgC);
+</script>
+</body>
+</html>

@@ -151,6 +151,68 @@ export const ACTION_CHIPS: Record<Grade, string[]> = {
   worst:     ["KF94 필수", "환기 금지", "외출 금지"],
 };
 
+export interface ResearchDetail {
+  title: string;
+  description: string;
+  stats: { label: string; value: string }[];
+  action: string;
+  source: string;
+}
+
+export const RESEARCH_SUMMARY: Partial<Record<Grade, string>> = {
+  bad:       "단기 노출만으로도 호흡기 자극·기침이 증가해요. 심폐 질환자는 PM2.5 25μg/m³ 이상 시 증상 악화 위험이 약 2배 높아져요.",
+  veryBad:   "PM2.5 35μg/m³ 이상에서 심혈관 질환 입원율이 유의하게 상승해요. 반복 노출은 폐 기능 저하와 혈압 상승을 유발한다는 연구가 있어요.",
+  hazardous: "PM2.5 75μg/m³ 이상은 WHO 기준 1일 허용치의 3배로, 뇌졸중·폐암 위험이 장기적으로 유의하게 높아져요. 단 하루 노출만으로도 혈관 기능에 악영향을 줄 수 있어요.",
+  worst:     "PM10 150μg/m³ 이상의 고농도 오염은 하루 만에 심폐 관련 사망률이 통계적으로 증가해요. 노출 후 수일간 심폐 기능이 저하될 수 있어요.",
+};
+
+export const RESEARCH_DETAIL: Partial<Record<Grade, ResearchDetail>> = {
+  bad: {
+    title: "나쁨 단계 건강 영향",
+    description: "PM2.5 하루 평균 25~35μg/m³ 구간에서 기침·호흡 곤란 같은 호흡기 증상 발생률이 약 15~25% 증가해요. 천식·COPD 환자는 증상 악화로 응급실 방문이 늘어나는 경향이 있어요.",
+    stats: [
+      { label: "PM2.5 위험 시작", value: "25 μg/m³" },
+      { label: "호흡기 증상 증가율", value: "+15~25%" },
+      { label: "민감군 권고 활동 시간", value: "2시간 이내" },
+    ],
+    action: "KF80 이상 마스크를 착용하고, 장시간 야외 운동을 피하세요. 귀가 후 손·눈·코를 씻어 오염 물질 노출을 줄이세요.",
+    source: "WHO Air Quality Guidelines 2021",
+  },
+  veryBad: {
+    title: "상당히 나쁨 단계 건강 영향",
+    description: "PM2.5 35μg/m³ 이상 노출 시 심근경색·부정맥 관련 응급 입원이 약 12~18% 증가한다는 메타분석 결과가 있어요. 혈압 상승과 혈관 염증 반응이 단 수 시간 내에 나타날 수 있어요.",
+    stats: [
+      { label: "심혈관 입원 증가율", value: "+12~18%" },
+      { label: "폐 기능 저하 시작", value: "PM2.5 35μg/m³" },
+      { label: "영향 발현 시간", value: "수 시간 이내" },
+    ],
+    action: "KF94 마스크를 착용하고 외출을 최소화하세요. 창문을 닫고 공기청정기를 운영하세요. 노인·심폐 질환자는 외출을 삼가세요.",
+    source: "Lancet Planet Health, 2023",
+  },
+  hazardous: {
+    title: "매우 나쁨 단계 건강 영향",
+    description: "PM2.5 75μg/m³ 이상의 반복 노출은 뇌졸중 위험을 약 34%, 폐암 위험을 15~20% 높인다는 대규모 코호트 연구 결과가 있어요. 미세 입자가 혈뇌장벽을 통과해 뇌 염증 반응을 유발할 수 있어요.",
+    stats: [
+      { label: "WHO 1일 기준", value: "15 μg/m³" },
+      { label: "뇌졸중 위험 증가", value: "+34%" },
+      { label: "폐암 위험 증가", value: "+15~20%" },
+    ],
+    action: "불필요한 외출을 전면 자제하세요. 공기청정기를 최대 용량으로 운영하고 환기를 금지하세요. 어린이·노인·임산부는 특히 주의가 필요해요.",
+    source: "NEJM 2019 · IARC Monographs Vol.109",
+  },
+  worst: {
+    title: "최악 단계 건강 영향",
+    description: "PM10 150μg/m³ 이상의 고농도 오염 사건에서 당일 심폐 관련 사망률이 약 5~10% 상승한다는 연구가 다수 있어요. 눈·코·목 점막 손상, 산소 포화도 저하가 수 시간 내 나타날 수 있어요.",
+    stats: [
+      { label: "당일 심폐 사망률 상승", value: "+5~10%" },
+      { label: "산소 포화도 저하", value: "수 시간 내" },
+      { label: "회복 기간", value: "수일" },
+    ],
+    action: "외출을 절대 삼가세요. 창문과 환기구를 완전히 막으세요. 호흡 곤란·흉통이 느껴지면 즉시 병원을 방문하세요.",
+    source: "Environ Health Perspect, 2022",
+  },
+};
+
 export const GOOD_LINE_COLOR: Record<Grade, string> = {
   best:      "rgba(56,201,240,0.25)",
   good:      "rgba(79,195,232,0.22)",
@@ -192,9 +254,9 @@ export function generateWeekForecast(pm10: number, pm25: number): WeekDay[] {
 }
 
 export function generateHourlyData(pm10: number, pm25: number): HourlyPoint[] {
-  const hours = ["06시", "09시", "12시", "15시", "18시", "21시"];
-  const pm10Factors = [0.85, 1.0, 1.15, 1.05, 0.95, 0.8];
-  const pm25Factors = [0.9, 1.05, 1.1, 1.0, 0.9, 0.75];
+  const hours =       ["06시", "09시", "12시", "15시", "18시", "21시", "24시"];
+  const pm10Factors = [0.85,   1.0,    1.15,   1.05,   0.95,   0.8,    0.65];
+  const pm25Factors = [0.9,    1.05,   1.1,    1.0,    0.9,    0.75,   0.60];
   return hours.map((hour, i) => ({
     hour,
     pm10: Math.max(3, Math.round(pm10 * pm10Factors[i])),

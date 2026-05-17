@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c \"\nimport json, sys, re, os\ndata = json.load(sys.stdin)\nfp = data.get('tool_input', {}).get('file_path', '')\nm = re.search(r'(.+)/src/(hooks|components|utils)/([^/]+)$', fp)\nif not m: sys.exit(0)\nroot, cat, fn = m.group(1), m.group(2), m.group(3)\nclaude_md = os.path.join(root, 'CLAUDE.md')\ntry:\n    with open(claude_md) as f:\n        if fn in f.read(): sys.exit(0)\nexcept: sys.exit(0)\nprint(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': f'[Hook] New file src/{cat}/{fn} was just created and is NOT yet listed in CLAUDE.md File Index. Add an entry for it in the correct table now.'}}))\n\"",
+            "statusMessage": "CLAUDE.md 인덱스 확인 중..."
+          }
+        ]
+      }
+    ]
+  }
+}
