@@ -1,0 +1,119 @@
+<h2>건강 가이드 강화 — 레이아웃 방향</h2>
+<p class="subtitle">문서 아이콘 + 연구 요약 + Modal — 3가지 배치 방식 중 어느 쪽이 자연스러운가요?</p>
+
+<div class="cards">
+
+  <!-- Option A -->
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0d1428; padding:16px; border-radius:8px; font-family:system-ui;">
+      <!-- chips -->
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        <span style="background:#A0202014;border:1px solid #A0202044;color:#A02020;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;">#KF94 필수</span>
+        <span style="background:#A0202014;border:1px solid #A0202044;color:#A02020;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;">#환기 금지</span>
+        <span style="background:#A0202014;border:1px solid #A0202044;color:#A02020;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;">#외출 최소화</span>
+      </div>
+      <!-- 기존 카드 -->
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:14px 16px;position:relative;margin-bottom:10px;">
+        <div style="position:absolute;left:0;top:20%;bottom:20%;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#A0202000,#A02020aa,#A0202000);"></div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.8px;color:rgba(255,255,255,0.4);margin-bottom:6px;padding-left:10px;font-weight:600;">건강 가이드</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.85);line-height:1.6;padding-left:10px;">
+          실외 활동을 삼가고 창문을 닫아 주세요. KF94 마스크를 착용하세요 ⛔
+        </div>
+      </div>
+      <!-- A: 요약 + 아이콘이 카드 하단에 inline -->
+      <div style="background:rgba(160,32,32,0.08);border:1px solid rgba(160,32,32,0.2);border-radius:12px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px;">
+        <div style="flex:1;">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:rgba(160,32,32,0.7);margin-bottom:5px;font-weight:600;">연구 요약</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.75);line-height:1.6;">
+            PM2.5 장기 노출은 심혈관 질환 위험을 18% 높이고, 인지 기능 저하와도 연관된다는 연구 결과가 있어요. 하루 평균 35μg/m³ 이상 노출 시 호흡기 증상이 유의하게 증가해요.
+          </div>
+        </div>
+        <div style="width:32px;height:32px;border-radius:8px;background:rgba(160,32,32,0.2);border:1px solid rgba(160,32,32,0.3);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A02020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — 별도 연구 요약 카드</h3>
+      <p>기존 가이드 카드 아래에 "연구 요약" 카드를 별도로 추가. 아이콘은 카드 우측에 배치해 Modal을 열어요.</p>
+    </div>
+  </div>
+
+  <!-- Option B -->
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0d1428; padding:16px; border-radius:8px; font-family:system-ui;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        <span style="background:#A0202014;border:1px solid #A0202044;color:#A02020;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;">#KF94 필수</span>
+        <span style="background:#A0202014;border:1px solid #A0202044;color:#A02020;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;">#환기 금지</span>
+        <span style="background:#A0202014;border:1px solid #A0202044;color:#A02020;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;">#외출 최소화</span>
+      </div>
+      <!-- B: 기존 카드 안에 요약 + 아이콘이 통합 -->
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:14px 16px;position:relative;">
+        <div style="position:absolute;left:0;top:20%;bottom:20%;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#A0202000,#A02020aa,#A0202000);"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding-left:10px;">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.8px;color:rgba(255,255,255,0.4);font-weight:600;">건강 가이드</div>
+          <div style="width:24px;height:24px;border-radius:6px;background:rgba(160,32,32,0.15);border:1px solid rgba(160,32,32,0.25);display:flex;align-items:center;justify-content:center;cursor:pointer;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#A02020" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+          </div>
+        </div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.85);line-height:1.6;padding-left:10px;margin-bottom:10px;">
+          실외 활동을 삼가고 창문을 닫아 주세요. KF94 마스크를 착용하세요 ⛔
+        </div>
+        <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:10px;padding-left:10px;">
+          <div style="font-size:11.5px;color:rgba(255,255,255,0.55);line-height:1.65;">
+            PM2.5 장기 노출은 심혈관 질환 위험을 18% 높이고, 인지 기능 저하와도 연관돼요. 하루 35μg/m³ 이상 시 호흡기 증상이 유의하게 증가해요.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — 기존 카드에 통합</h3>
+      <p>건강 가이드 카드 안에 연구 요약을 구분선 아래에 추가. 아이콘은 헤더 우측에 배치해 Modal을 열어요.</p>
+    </div>
+  </div>
+
+  <!-- Option C -->
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0d1428; padding:16px; border-radius:8px; font-family:system-ui;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        <span style="background:#A0202014;border:1px solid #A0202044;color:#A02020;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;">#KF94 필수</span>
+        <span style="background:#A0202014;border:1px solid #A0202044;color:#A02020;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;">#환기 금지</span>
+        <span style="background:#A0202014;border:1px solid #A0202044;color:#A02020;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600;">#외출 최소화</span>
+      </div>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:14px 16px;position:relative;margin-bottom:8px;">
+        <div style="position:absolute;left:0;top:20%;bottom:20%;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#A0202000,#A02020aa,#A0202000);"></div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.8px;color:rgba(255,255,255,0.4);margin-bottom:6px;padding-left:10px;font-weight:600;">건강 가이드</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.85);line-height:1.6;padding-left:10px;">
+          실외 활동을 삼가고 창문을 닫아 주세요. KF94 마스크를 착용하세요 ⛔
+        </div>
+      </div>
+      <!-- C: 텍스트 없이 "더 알아보기" 버튼만 -->
+      <button style="width:100%;background:rgba(160,32,32,0.1);border:1px solid rgba(160,32,32,0.25);border-radius:12px;padding:10px 16px;color:#A02020;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A02020" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        건강 영향 연구 보기
+      </button>
+    </div>
+    <div class="card-body">
+      <h3>C — "연구 보기" 버튼만</h3>
+      <p>요약 없이 버튼만 두어 Modal을 열어요. 간결하지만 정보가 덜 노출돼요.</p>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:16px;font-size:12px;">💡 세 방식 모두 나쁨 이상 등급(bad ~ worst)에서만 표시되는 방향으로 설계했어요.</p>

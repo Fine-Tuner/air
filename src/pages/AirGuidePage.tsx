@@ -5,7 +5,9 @@ import { useAirQuality } from "../hooks/useAirQuality";
 import { GRADE_INFO, generateWeekForecast, generateHourlyData } from "../utils/gradeUtils";
 import { getTheme } from "../utils/themeUtils";
 import { getRelativeTime } from "../utils/timeUtils";
+import { AuraBg } from "../components/AuraBg";
 import { PMCard } from "../components/PMCard";
+import { TempCard } from "../components/TempCard";
 import { HealthGuide } from "../components/HealthGuide";
 import { LineChart } from "../components/LineChart";
 import { WeekForecast } from "../components/WeekForecast";
@@ -14,6 +16,8 @@ import { ShareSheet } from "../components/ShareSheet";
 import { RegionPicker } from "../components/RegionPicker";
 import { AirMap } from "../components/AirMap";
 import { useNearestStation } from "../hooks/useNearestStation";
+import { useNearbyStations } from "../hooks/useNearbyStations";
+import { useTemperature } from "../hooks/useTemperature";
 
 /** 기기 다크모드 감지 */
 function useSystemDark() {
@@ -43,22 +47,31 @@ export function AirGuidePage() {
 
   const location = useLocation();
   const nearestStation = useNearestStation(location.coords);
+  const { temp, loading: tempLoading } = useTemperature(location.coords);
 
   // 수동 선택 > GPS 가장 가까운 측정소의 sido > GPS 좌표로 계산한 sido
-  const activeSido = manualRegion?.sido ?? nearestStation?.sido ?? location.sidoName;
+  const nearestFirst = nearestStation[0] ?? null;
+  const activeSido = manualRegion?.sido ?? nearestFirst?.sido ?? location.sidoName;
   const activeDisplay = manualRegion?.display ?? location.displayName ?? "서울특별시";
   const { allStations, loading, error, refresh } = useAirQuality(activeSido);
 
   // 수동 선택 > GPS 가장 가까운 측정소 > 첫 번째 측정소
-  const effectiveStationName = manualStationName ?? nearestStation?.stationName ?? null;
+  const effectiveStationName = manualStationName ?? nearestFirst?.stationName ?? null;
   const isUsingGPS = !manualRegion && !manualStationName;
 
   const current = effectiveStationName
     ? (allStations.find((s) => s.stationName === effectiveStationName) ?? allStations[0] ?? null)
     : (allStations[0] ?? null);
-  const nearby = allStations.filter((s) => s.stationName !== current?.stationName).slice(0, 4);
 
-  const activeStationDisplay = current?.stationName ?? activeDisplay;
+  // 현재 표시 중인 측정소 기준 인근 측정소 (GPS/수동 무관)
+  const nearbyNames = useNearbyStations(current?.stationName ?? null);
+  const nearby = nearbyNames.length > 0
+    ? nearbyNames
+        .map((name) => allStations.find((s) => s.stationName === name))
+        .filter((s): s is NonNullable<typeof s> => s !== undefined)
+    : allStations.filter((s) => s.stationName !== current?.stationName).slice(0, 4);
+
+  const activeStationDisplay = current?.stationName ?? effectiveStationName ?? activeDisplay;
 
   const resetToGPS = () => {
     setManualRegion(null);
@@ -98,11 +111,31 @@ export function AirGuidePage() {
         @keyframes spin { to { transform: rotate(360deg); } }
       `}</style>
 
+      {/* Layer 0: fixed gradient background */}
       <div
         style={{
-          minHeight: "100vh",
+          position: "fixed",
+          top: 0,
+          left: "50%",
+          transform: "translateX(-50%)",
+          width: "min(100vw, 480px)",
+          height: "100vh",
           background: isDark ? bgGradient : bgGradientLight,
           transition: "background 0.7s ease",
+          zIndex: 0,
+          pointerEvents: "none",
+        }}
+      />
+
+      {/* Layer 1: aurora animation */}
+      <AuraBg color={color} isDark={isDark} />
+
+      {/* Layer 2: content */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 2,
+          minHeight: "100vh",
           maxWidth: 480,
           margin: "0 auto",
           width: "100%",
@@ -265,9 +298,10 @@ export function AirGuidePage() {
               <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
                 <PMCard label="PM10" value={current.pm10Value} grade={current.pm10Grade} isDark={isDark} />
                 <PMCard label="PM2.5" value={current.pm25Value} grade={current.pm25Grade} isDark={isDark} />
+                <TempCard temp={temp} loading={tempLoading} isDark={isDark} />
               </div>
 
-              <HealthGuide grade={grade} isDark={isDark} />
+              <HealthGuide grade={grade} pm25Grade={current.pm25Grade} isDark={isDark} />
               <LineChart data={hourlyData} grade={grade} isDark={isDark} />
               <WeekForecast days={weekData} isDark={isDark} />
               <NearbyRegions stations={nearby} isDark={isDark} />
@@ -303,7 +337,10 @@ export function AirGuidePage() {
         open={shareOpen}
         onClose={() => setShareOpen(false)}
         current={current}
-        displayName={activeDisplay}
+        displayName={activeStationDisplay}
+        grade={grade}
+        temp={temp}
+        isDark={isDark}
       />
 
       <AirMap
