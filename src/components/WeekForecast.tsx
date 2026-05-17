@@ -1,5 +1,5 @@
 import type { WeekDay } from "../utils/gradeUtils";
-import { GRADE_INFO, calcGrade, calcGradePM25 } from "../utils/gradeUtils";
+import { GRADE_INFO } from "../utils/gradeUtils";
 import { getTheme } from "../utils/themeUtils";
 
 interface Props {
@@ -23,19 +23,35 @@ export function WeekForecast({ days, isDark }: Props) {
         transition: "background 0.4s, border-color 0.4s",
       }}
     >
-      <div style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: 1.8, color: t.textMuted, marginBottom: 12, fontWeight: 600, transition: "color 0.4s" }}>
+      <div
+        style={{
+          fontSize: 9,
+          textTransform: "uppercase",
+          letterSpacing: 1.8,
+          color: t.textMuted,
+          marginBottom: 12,
+          fontWeight: 600,
+          transition: "color 0.4s",
+        }}
+      >
         이번 주 예보
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(5, 1fr)",
+          gap: 6,
+        }}
+      >
         {days.map((d) => {
-          const pm10Grade = calcGrade(d.pm10);
-          const pm25Grade = calcGradePM25(d.pm25);
-          const { color, label: gradeLabel } = GRADE_INFO[d.grade];
-          const pm10Color = GRADE_INFO[pm10Grade].color;
-          const pm25Color = GRADE_INFO[pm25Grade].color;
-          const pm10Pct = Math.min(100, Math.round((d.pm10 / 150) * 100));
-          const pm25Pct = Math.min(100, Math.round((d.pm25 / 75) * 100));
+          const color = GRADE_INFO[d.grade].color;
+          const glowStrong = isDark
+            ? `0 0 8px ${color}, 0 0 3px ${color}`
+            : `0 0 6px ${color}80`;
+          const glowNormal = isDark
+            ? `0 0 6px ${color}`
+            : `0 0 4px ${color}60`;
 
           return (
             <div
@@ -43,107 +59,72 @@ export function WeekForecast({ days, isDark }: Props) {
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: 6,
-                padding: "8px 10px",
-                background: d.isToday ? (isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.05)") : "transparent",
-                borderRadius: 10,
+                alignItems: "center",
+                gap: 7,
+                padding: "10px 4px",
+                borderRadius: 12,
+                background: d.isToday
+                  ? isDark
+                    ? "rgba(255,255,255,0.10)"
+                    : "rgba(0,0,0,0.06)"
+                  : "rgba(255,255,255,0.04)",
                 border: `1px solid ${d.isToday ? t.cardBorder : "transparent"}`,
                 transition: "background 0.3s",
               }}
             >
-              {/* 헤더: 날짜 + 등급 뱃지 */}
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span
+                style={{
+                  fontSize: 9,
+                  fontWeight: d.isToday ? 700 : 500,
+                  color: d.isToday ? t.textPrimary : t.textMuted,
+                  letterSpacing: 0.2,
+                  transition: "color 0.4s",
+                }}
+              >
+                {d.dayLabel}
+              </span>
+
+              <div
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: "50%",
+                  background: color,
+                  boxShadow: d.isToday ? glowStrong : glowNormal,
+                  flexShrink: 0,
+                }}
+              />
+
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: 1,
+                }}
+              >
                 <span
                   style={{
-                    fontSize: d.isToday ? 13 : 12,
-                    fontWeight: d.isToday ? 700 : 400,
+                    fontSize: 10,
+                    fontWeight: d.isToday ? 600 : 400,
                     color: d.isToday ? t.textPrimary : t.textSecondary,
-                    letterSpacing: d.isToday ? -0.2 : 0,
+                    fontVariantNumeric: "tabular-nums",
                     transition: "color 0.4s",
                   }}
                 >
-                  {d.dayLabel}
+                  {d.pm10}
                 </span>
-                <div
+                <span
                   style={{
-                    fontSize: 10, fontWeight: 700,
-                    padding: "3px 8px", borderRadius: 8,
-                    background: `${color}1a`, color,
-                    flexShrink: 0, minWidth: 34, textAlign: "center",
+                    fontSize: 9,
+                    color: d.isToday ? t.textSecondary : t.textMuted,
+                    opacity: 0.7,
+                    fontVariantNumeric: "tabular-nums",
+                    transition: "color 0.4s",
                   }}
                 >
-                  {gradeLabel}
-                </div>
-              </div>
-
-              {/* PM10 바 */}
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontSize: 9, fontWeight: 600, width: 32, flexShrink: 0, color: t.textMuted, transition: "color 0.4s" }}>
-                  PM10
+                  {d.pm25}
                 </span>
-                <div style={{ flex: 1, height: 14, background: t.barTrack, borderRadius: 3, transition: "background 0.4s" }}>
-                  <div
-                    style={{
-                      width: `${pm10Pct}%`,
-                      height: "100%",
-                      background: `linear-gradient(90deg, ${pm10Color}cc, ${pm10Color}55)`,
-                      borderRadius: 3,
-                      position: "relative",
-                      minWidth: 4,
-                    }}
-                  >
-                    <span
-                      style={{
-                        position: "absolute",
-                        left: "100%",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        paddingLeft: 4,
-                        fontSize: 10,
-                        fontWeight: 700,
-                        color: pm10Color,
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {d.pm10}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* PM2.5 바 */}
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontSize: 9, fontWeight: 600, width: 32, flexShrink: 0, color: t.textMuted, opacity: 0.7, transition: "color 0.4s" }}>
-                  PM2.5
-                </span>
-                <div style={{ flex: 1, height: 14, background: t.barTrack, borderRadius: 3, transition: "background 0.4s" }}>
-                  <div
-                    style={{
-                      width: `${pm25Pct}%`,
-                      height: "100%",
-                      background: `linear-gradient(90deg, ${pm25Color}99, ${pm25Color}33)`,
-                      borderRadius: 3,
-                      position: "relative",
-                      minWidth: 4,
-                    }}
-                  >
-                    <span
-                      style={{
-                        position: "absolute",
-                        left: "100%",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        paddingLeft: 4,
-                        fontSize: 10,
-                        fontWeight: 700,
-                        color: pm25Color,
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {d.pm25}
-                    </span>
-                  </div>
-                </div>
               </div>
             </div>
           );
